@@ -9,22 +9,21 @@ license: apache-2.0
 short_description: Interface for playing with Rubik cubes of any size
 ---
 
-# Rubik-Tensor
+## Rubik-Tensor
 
 See the HF Space [JBAujogue/Rubik-Tensor](https://huggingface.co/spaces/JBAujogue/Rubik-Tensor) (make sure to accept 3rd-party cookies through the `Eye` icon of the URL bar).
 
 ## Setup
 
-This project uses `uv 0.8.3` as environment & dependency manager, and `python 3.11` as core interpreter. Install the project with
+Install the project with [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```shell
-uv venv
+uv sync --extra <extra>
 (Activate env)
-uv sync --extra [extra]
 pre-commit install
 ```
 
-where `extra` should be one of the following:
+where `<extra>` should be one of the following:
 
 - `torch`: pytorch package released on pypi (cpu-only form non-linux systems, cuda-enabled for linux systems).
 - `torch-cpu`: cpu-only torch wheel.

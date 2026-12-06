@@ -9,5 +9,6 @@
 
 *egg-info/
 *__pycache__/
+*untracked/
 notebooks/
 tests/

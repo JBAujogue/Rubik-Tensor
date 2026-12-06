@@ -19,8 +19,6 @@ Install the project with [uv](https://docs.astral.sh/uv/getting-started/installa
 
 ```shell
 uv sync --extra <extra>
-(Activate env)
-pre-commit install
 ```
 
 where `<extra>` should be one of the following:
@@ -28,6 +26,8 @@ where `<extra>` should be one of the following:
 - `torch`: pytorch package released on pypi (cpu-only form non-linux systems, cuda-enabled for linux systems).
 - `torch-cpu`: cpu-only torch wheel.
 - `torch-cu126`: cuda 12.6-compatible torch wheel.
+
+[Activate](https://docs.astral.sh/uv/pip/environments/#using-a-virtual-environment) your environment for subsequent usage.
 
 ## Usage
 
@@ -97,6 +97,7 @@ Open-source projects related to Rubik's Cube:
 - [charlstown/rubiks-cube-solver](https://github.com/charlstown/rubiks-cube-solver)
 - [staetyk/NxNxN-Cubes](https://github.com/staetyk/NxNxN-Cubes)
 - [wata-orz/santa2023_permutation_puzzle](https://github.com/wata-orz/santa2023_permutation_puzzle/tree/main)
+- [hkociemba/RubiksCube-OptimalSolver](https://github.com/hkociemba/RubiksCube-OptimalSolver/tree/master)
 
 ### Machine Learning based solver models
 

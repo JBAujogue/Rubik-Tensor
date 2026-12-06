@@ -100,9 +100,7 @@ class TestCube:
         move = torch.tensor([axis, slice, 1 - orient]).view(1, 1, -1)
         perm = cube._gather_moves_into_permutation(move)
         cube._apply_permutation(perm)
-        assert torch.equal(cube_state, cube.state), (
-            f"method '_apply_permutation' returns unexpected state: {cube_state} != {cube.state}"
-        )
+        assert torch.equal(cube_state, cube.state), "method '_apply_permutation' does not restore init state"
 
     @pytest.mark.parametrize("batch_size", [1, 50])
     @pytest.mark.parametrize(

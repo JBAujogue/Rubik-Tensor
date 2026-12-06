@@ -57,36 +57,36 @@ POS_SHIFTS = torch.tensor(
 # rotation about Z axis: 1 (Left) -> 2 (Front) -> 3 (Right) -> 4 (Back)  -> 1 (Left)
 FACE_ROTATIONS = torch.stack(
     [
-        build_permutation_matrix(size=6, perm="0254"),
-        build_permutation_matrix(size=6, perm="0153"),
-        build_permutation_matrix(size=6, perm="1234"),
+        build_permutation_matrix(cube_size=6, perm="0254"),
+        build_permutation_matrix(cube_size=6, perm="0153"),
+        build_permutation_matrix(cube_size=6, perm="1234"),
     ]
 )
 
 
-def build_actions_tensor(size: int) -> torch.Tensor:
+def build_permutation_table(cube_size: int) -> torch.Tensor:
     """
-    Built the 4D tensor carrying all rotations of a cube as index permutation.
+    Built the 2D tensor with size (6*size, 6*(size**2)) carrying the stack of
+    all elementary permutations of facets of a cube.
     """
     return torch.tensor(
         [
-            [
-                [build_action_permutation(size=size, axis=axis, slice=slice, inverse=inverse) for inverse in range(2)]
-                for slice in range(size)
-            ]
+            build_permutation_from_coordinate(cube_size=cube_size, axis=axis, slice=slice, orient=orient)
             for axis in range(3)
+            for slice in range(cube_size)
+            for orient in range(2)
         ],
         dtype=torch.int64,
     )
 
 
-def build_action_permutation(size: int, axis: int, slice: int, inverse: int) -> list[int]:
+def build_permutation_from_coordinate(cube_size: int, axis: int, slice: int, orient: int) -> list[int]:
     """
-    Compute the permutation list whose effect on a position-frozen color vector is the rotation
+    Compute the permutation whose effect on a position-frozen color vector is the rotation
     along the specified axis, within the specified slice and the specified orientation.
     """
-    tensor = build_cube_tensor(size).to(dtype=torch.int64)
-    length = 6 * (size**2)
+    tensor = build_cube_tensor(cube_size)[0].to_sparse().to(dtype=torch.int64)
+    length = 6 * (cube_size**2)
 
     # extract faces impacted by the move
     indices = tensor.indices().to(dtype=torch.int64)  # size = (4, length)
@@ -95,14 +95,14 @@ def build_action_permutation(size: int, axis: int, slice: int, inverse: int) -> 
 
     # apply coordinate rotation
     rotated = POS_ROTATIONS[axis] @ extract  # size = (4, n)
-    offsets = (POS_SHIFTS[axis] * (size - 1)).repeat(extract.shape[-1], 1).transpose(0, 1)  # size = (4, n)
+    offsets = (POS_SHIFTS[axis] * (cube_size - 1)).repeat(extract.shape[-1], 1).transpose(0, 1)  # size = (4, n)
     rotated = rotated + offsets  # size = (4, n)
 
     # apply face rotation
     rotated[0] = (F.one_hot(rotated[0].long(), num_classes=6).to(torch.int64) @ FACE_ROTATIONS[axis]).argmax(dim=-1)
 
     # from this point on, convert rotation into a position-based permutation of colors
-    (inputs, outputs) = (rotated, extract) if bool(inverse) else (extract, rotated)
+    (inputs, outputs) = (rotated, extract) if bool(orient) else (extract, rotated)
     inputs = inputs.transpose(0, 1).tolist()  # size = (n, 4)
     outputs = outputs.transpose(0, 1).tolist()  # size = (n, 4)
 
@@ -115,34 +115,50 @@ def build_action_permutation(size: int, axis: int, slice: int, inverse: int) -> 
     return [(i if i not in total_to_local else local_to_total[local_perm[total_to_local[i]]]) for i in range(length)]
 
 
-def parse_action_str(move: str) -> tuple[int, int, int]:
+def build_move_indices_from_coordinates(tensor: torch.Tensor, cube_size: int) -> torch.Tensor:
     """
-    Convert the name of an action into a triple (axis, slice, inverse).
+    Convert a tensor with size (B, N, 3) into a tensor with size (B, N),
+    by doing the mapping along dim -1
+        (axis, slice, orient) -> axis * size * 2 + slice * 2 + orient
+    """
+    return tensor[:, :, 0] * cube_size * 2 + tensor[:, :, 1] * 2 + tensor[:, :, 2]
+
+
+def build_move_from_expr(expr: str) -> torch.Tensor:
+    """
+    Convert the name of an action into a triple (axis, slice, inverse) as tensor with size (3,).
     Examples:
         'X1'  -> (0, 1, 0)
         'X2i' -> (0, 2, 1)
     """
-    axis = "XYZ".index(move[0])
-    slice = int(re.findall(r"^\d+", move[1:])[0])
-    inverse = int(len(move) > (1 + len(str(slice))))
-    return (axis, slice, inverse)
+    axis = "XYZ".index(expr[0])
+    slice = int(re.findall(r"^\d+", expr[1:])[0])
+    inverse = int(len(expr) > (1 + len(str(slice))))
+    return torch.tensor([axis, slice, inverse], dtype=torch.int64)
 
 
-def parse_actions_str(moves: str) -> list[tuple[int, int, int]]:
+def build_moves_from_expr(expr: str) -> torch.Tensor:
     """
-    Convert a sequence of actions in a string into a list of triples (axis, slice, inverse).
+    Convert a sequence of N actions in a string into triples (axis, slice, inverse) as tensor with size (N, 3).
     Examples:
-        'X1 X2i'  -> [(0, 1, 0), (0, 2, 1)]
+        'X1 X2i'  -> [[0, 1, 0], [0, 2, 1]]
     """
-    return [parse_action_str(move) for move in moves.strip().split()]
+    return torch.stack([build_move_from_expr(chunk) for chunk in expr.strip().split()])
 
 
-def sample_actions_str(num_moves: int, size: int, seed: int = 0) -> str:
+def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int = 0) -> torch.Tensor:
     """
-    Generate a string containing moves that are randomly sampled.
+    Generate batch_size (B) * num_moves (N) moves, outputing a tensor with size (B, N, 3).
     """
     rng = np.random.default_rng(seed=seed)
-    axes = rng.choice(["X", "Y", "Z"], size=num_moves)
-    slices = rng.choice([str(i) for i in range(size)], size=num_moves)
-    orients = rng.choice(["", "i"], size=num_moves)
-    return " ".join("".join(move) for move in zip(axes, slices, orients))
+    tensor = torch.tensor(
+        np.array(
+            [
+                rng.integers(low=0, high=3, size=(batch_size, num_moves)),
+                rng.integers(low=0, high=cube_size, size=(batch_size, num_moves)),
+                rng.integers(low=0, high=2, size=(batch_size, num_moves)),
+            ]
+        ),
+        dtype=torch.int64,
+    )
+    return tensor.moveaxis(0, -1)

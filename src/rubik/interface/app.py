@@ -25,12 +25,12 @@ def app(default_size: int = 3, server_port: int = 7860):
         return cube
 
     def rotate(moves: str, cube: gr.State) -> gr.State:
-        cube.rotate(moves)
+        cube(moves)
         return cube
 
     def display(cube: gr.State, cube_visualizer: gr.State) -> go.Figure:
         layout_args = {"autosize": False, "width": 600, "height": 600}
-        return cube_visualizer(cube.coordinates, cube.state, cube.size).update_layout(**layout_args)
+        return cube_visualizer(cube.coord[0], cube.state[0], cube.cube_size).update_layout(**layout_args)
 
     with gr.Blocks(fill_height=True) as demo:
         # structure

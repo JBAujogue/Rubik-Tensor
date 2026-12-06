@@ -115,17 +115,13 @@ def build_permutation_from_coordinate(cube_size: int, axis: int, slice: int, ori
     return [(i if i not in total_to_local else local_to_total[local_perm[total_to_local[i]]]) for i in range(length)]
 
 
-# TODO: vector creation on cuda yields significant overhead
 def build_move_indices_from_coordinates(tensor: torch.Tensor, cube_size: int) -> torch.Tensor:
     """
-    Convert a tensor with size (B, N, 3) into a tensor with size (B, N), by doing the mapping
+    Convert a tensor with size (B, N, 3) into a tensor with size (B, N),
+    by doing the mapping along dim -1
         (axis, slice, orient) -> axis * size * 2 + slice * 2 + orient
-    Because this does a matmul, tensors are moved to float32 when not operating on cpu.
-    The returned tensor has always dtype int64.
     """
-    dtype = torch.int64 if tensor.device == torch.device("cpu") else torch.float32
-    vector = torch.tensor([cube_size * 2, 2, 1], dtype=dtype, device=tensor.device)
-    return (tensor.to(dtype=dtype) @ vector).to(dtype=torch.int64)
+    return tensor[:, :, 0] * cube_size * 2 + tensor[:, :, 1] * 2 + tensor[:, :, 2]
 
 
 def build_move_from_expr(expr: str) -> torch.Tensor:

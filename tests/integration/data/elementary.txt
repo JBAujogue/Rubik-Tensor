@@ -1,0 +1,30 @@
+    BUU        
+    BUU        
+    BUU        
+LLL UCC RRR BBD
+LLL UCC RRR BBD
+LLL UCC RRR BBD
+    CDD        
+    CDD        
+    CDD        
+
+    RRR        
+    UUU        
+    UUU        
+ULL CCC RRD BBB
+ULL CCC RRD BBB
+ULL CCC RRD BBB
+    DDD        
+    DDD        
+    LLL        
+
+    UUU        
+    UUU        
+    UUU        
+LLL CCC RRR BBB
+LLL CCC RRR BBB
+BBB LLL CCC RRR
+    DDD        
+    DDD        
+    DDD        
+

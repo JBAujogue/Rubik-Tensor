@@ -33,8 +33,7 @@ uv sync --group train --extra torch-cpu     # CPU-only
 
 ```bash
 python -m rubik.train equivalence              # engine validation
-python -m rubik.train.sft.train --model Qwen/Qwen2.5-3B-Instruct \
-    --examples 50000 --size 3 --max-depth 20 --epochs 2 --out ./cube-sft-out
+python -m rubik.train sft --config myconfig.yaml   # copy/edit src/rubik/train/sft/config.yaml
 python -m rubik.train eval --config myconfig.yaml
 ```
 

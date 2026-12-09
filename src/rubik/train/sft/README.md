@@ -27,7 +27,7 @@ uv sync --group train --extra torch-cpu     # CPU-only
 ## Run
 
 ```bash
-python -m rubik.train sft --config myconfig.yaml   # copy/edit src/rubik/train/sft/config.yaml
+python -m rubik.train sft --config myconfig.yaml   # copy/edit conf/sft.yaml
 python -m rubik.train eval --config myconfig.yaml
 ```
 

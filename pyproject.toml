@@ -73,7 +73,7 @@ url = "https://download.pytorch.org/whl/cu126"
 explicit = true
 
 [tool.mypy]
-exclude = ["src/rubik/train/"]
+disable_error_code = ["import-untyped"]
 
 [tool.ruff]
 line-length = 120

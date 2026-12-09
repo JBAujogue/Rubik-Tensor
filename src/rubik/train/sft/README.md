@@ -14,11 +14,6 @@ Multitask SFT pipeline for training an LLM on Rubik's cube state recovery
   tokens only; optional whole-face masking).
 - `train.py` — TRL `SFTTrainer` + QLoRA entry point (8GB-VRAM-safe config).
 - `eval.py` — masked-token exact-match evaluation on held-out scrambles.
-- `reference_cube.py` — original pure-python 3x3 simulator, kept only as the
-  reference for `test_equivalence.py`.
-- `test_equivalence.py` — proves the tensor engine reproduces the reference
-  simulator exactly (derives the Singmaster->engine move mapping, then checks
-  50 random scrambles at depths 1-30).
 
 ## Setup
 
@@ -32,7 +27,6 @@ uv sync --group train --extra torch-cpu     # CPU-only
 ## Run
 
 ```bash
-python -m rubik.train equivalence              # engine validation
 python -m rubik.train sft --config myconfig.yaml   # copy/edit src/rubik/train/sft/config.yaml
 python -m rubik.train eval --config myconfig.yaml
 ```

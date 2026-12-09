@@ -1,8 +1,10 @@
 import argparse
 import os
 import subprocess
+from pathlib import Path
 
 import torch
+import yaml
 from datasets import Dataset
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, TrainerCallback
 from peft import LoraConfig
@@ -10,6 +12,13 @@ from trl import SFTTrainer, SFTConfig
 
 from rubik.train.sft.collator import CubeMaskingCollator
 from rubik.train.sft.data import generate_dataset
+
+DEFAULT_CONFIG = Path(__file__).parent / "config.yaml"
+
+
+def load_config(path):
+    with open(path) as f:
+        return yaml.safe_load(f)
 
 
 def git_hash():
@@ -56,38 +65,36 @@ class MaskedEvalCallback(TrainerCallback):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
-    p.add_argument("--examples", type=int, default=50000)
-    p.add_argument("--max-depth", type=int, default=20)
-    p.add_argument("--size", type=int, default=3)
-    p.add_argument("--all-slices", action="store_true")
-    p.add_argument("--epochs", type=float, default=2.0)
-    p.add_argument("--out", default="./cube-sft-out")
-    p.add_argument("--mlm-prob", type=float, default=0.25)
-    p.add_argument("--face-mask-prob", type=float, default=0.05)
-    p.add_argument("--eval-examples", type=int, default=256)
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--config", default=str(DEFAULT_CONFIG))
     args = p.parse_args()
+    cfg = load_config(args.config)
 
-    tok = AutoTokenizer.from_pretrained(args.model)
+    data_cfg = cfg["data"]
+    mask_cfg = cfg["masking"]
+    lora_cfg = cfg["lora"]
+    train_cfg = cfg["training"]
+    track_cfg = cfg["tracking"]
+    seed = cfg["seed"]
+
+    tok = AutoTokenizer.from_pretrained(cfg["model"])
     tok.add_special_tokens({"additional_special_tokens": ["[MASK]", "<task:mask-state>"]})
     mask_id = tok.convert_tokens_to_ids("[MASK]")
 
     examples = generate_dataset(
         tok,
-        args.examples,
-        cube_size=args.size,
-        max_depth=args.max_depth,
-        seed=args.seed,
-        outer_only=not args.all_slices,
+        data_cfg["examples"],
+        cube_size=data_cfg["cube_size"],
+        max_depth=data_cfg["max_depth"],
+        seed=seed,
+        outer_only=not data_cfg["all_slices"],
     )
     eval_examples = generate_dataset(
         tok,
-        args.eval_examples,
-        cube_size=args.size,
-        max_depth=args.max_depth,
-        seed=args.seed + 10**6,
-        outer_only=not args.all_slices,
+        data_cfg["eval_examples"],
+        cube_size=data_cfg["cube_size"],
+        max_depth=data_cfg["max_depth"],
+        seed=seed + 10**6,
+        outer_only=not data_cfg["all_slices"],
     )
     ds = Dataset.from_list(examples)
 
@@ -105,7 +112,7 @@ def main():
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        args.model,
+        cfg["model"],
         quantization_config=bnb,
         device_map="auto",
         attn_implementation=attn_impl,
@@ -113,51 +120,52 @@ def main():
     model.resize_token_embeddings(len(tok))
 
     lora = LoraConfig(
-        r=16,
-        lora_alpha=32,
-        lora_dropout=0.05,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+        r=lora_cfg["r"],
+        lora_alpha=lora_cfg["lora_alpha"],
+        lora_dropout=lora_cfg["lora_dropout"],
+        target_modules=lora_cfg["target_modules"],
         task_type="CAUSAL_LM",
     )
 
-    os.environ.setdefault("TRACKIO_PROJECT", "rubik-sft")
-    os.environ.setdefault("TRACKIO_ROOT", os.path.abspath("trackio"))
+    os.environ.setdefault("TRACKIO_PROJECT", track_cfg["project"])
+    os.environ.setdefault("TRACKIO_ROOT", os.path.abspath(track_cfg["root"]))
     run_name = (
-        f"mask-state-{args.model.split('/')[-1]}-n{args.examples}-d{args.max_depth}-p{args.mlm_prob}-{git_hash()}"
+        f"mask-state-{cfg['model'].split('/')[-1]}-n{data_cfg['examples']}-d{data_cfg['max_depth']}"
+        f"-p{mask_cfg['mlm_prob']}-{git_hash()}"
     )
-    cfg = SFTConfig(
-        output_dir=args.out,
-        per_device_train_batch_size=8,
-        gradient_accumulation_steps=4,
+    sft_cfg = SFTConfig(
+        output_dir=cfg["out"],
+        per_device_train_batch_size=train_cfg["batch_size"],
+        gradient_accumulation_steps=train_cfg["grad_accum"],
         activation_checkpointing=True,
         optim="paged_adamw_8bit",
-        learning_rate=1e-4,
-        lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
-        max_length=512,
+        learning_rate=train_cfg["learning_rate"],
+        lr_scheduler_type=train_cfg["lr_scheduler"],
+        warmup_ratio=train_cfg["warmup_ratio"],
+        max_length=train_cfg["max_length"],
         packing=False,
         group_by_length=True,
-        bf16=True,
+        bf16=train_cfg["bf16"],
         use_liger_kernel=True,
-        num_train_epochs=args.epochs,
-        logging_steps=20,
+        num_train_epochs=train_cfg["epochs"],
+        logging_steps=train_cfg["logging_steps"],
         save_strategy="epoch",
         report_to="trackio",
         run_name=run_name,
-        seed=args.seed,
+        seed=seed,
     )
 
     collator = CubeMaskingCollator(
         mask_token_id=mask_id,
         pad_token_id=tok.pad_token_id or 0,
-        mlm_prob=args.mlm_prob,
-        face_mask_prob=args.face_mask_prob,
-        seed=args.seed,
+        mlm_prob=mask_cfg["mlm_prob"],
+        face_mask_prob=mask_cfg["face_mask_prob"],
+        seed=seed,
     )
 
     trainer = SFTTrainer(
         model=model,
-        args=cfg,
+        args=sft_cfg,
         train_dataset=ds,
         data_collator=collator,
         peft_config=lora,
@@ -167,14 +175,14 @@ def main():
         eval_examples,
         mask_token_id=mask_id,
         pad_token_id=tok.pad_token_id or 0,
-        mlm_prob=args.mlm_prob,
-        face_mask_prob=args.face_mask_prob,
+        mlm_prob=mask_cfg["mlm_prob"],
+        face_mask_prob=mask_cfg["face_mask_prob"],
     )
     eval_cb.trainer = trainer
     trainer.add_callback(eval_cb)
     trainer.train()
-    trainer.save_model(args.out)
-    tok.save_pretrained(args.out)
+    trainer.save_model(cfg["out"])
+    tok.save_pretrained(cfg["out"])
 
 
 if __name__ == "__main__":

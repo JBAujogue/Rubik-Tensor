@@ -48,7 +48,7 @@ Run names encode hyperparams and the git commit hash. View with:
 TRACKIO_ROOT=./trackio trackio ui --project rubik-sft
 ```
 
-Runs are stored locally under `./trackio/` (set at train time via `TRACKIO_ROOT`).
+Runs are stored locally under the `tracking.root` path from the config (default `./trackio/`).
 
 Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves),
 `--mlm-prob`, `--face-mask-prob`.

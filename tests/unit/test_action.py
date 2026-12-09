@@ -3,7 +3,7 @@ from typing import Iterable
 
 import torch
 
-from rubik.action import (
+from rubik.engine.action import (
     POS_ROTATIONS,
     POS_SHIFTS,
     FACE_ROTATIONS,

@@ -1,4 +1,4 @@
-# cube_sft
+# rubik.train.sft
 
 Multitask SFT pipeline for training an LLM on Rubik's cube state recovery
 (masked-token objective), built on the repo's tensor engine (`src/rubik`).
@@ -23,17 +23,16 @@ Multitask SFT pipeline for training an LLM on Rubik's cube state recovery
 ## Setup
 
 ```bash
-pip install -e .            # installs the rubik engine (torch)
-pip install -r cube_sft/requirements.txt
+uv sync --group train --extra torch-cpu   # or: pip install -e . plus the train group
 ```
 
 ## Run
 
 ```bash
-PYTHONPATH=src:cube_sft python cube_sft/test_equivalence.py   # engine validation
-PYTHONPATH=src:cube_sft python cube_sft/train.py --model Qwen/Qwen2.5-3B-Instruct \
+python -m rubik.train.sft.test_equivalence   # engine validation
+python -m rubik.train.sft.train --model Qwen/Qwen2.5-3B-Instruct \
     --examples 50000 --size 3 --max-depth 20 --epochs 2 --out ./cube-sft-out
-PYTHONPATH=src:cube_sft python cube_sft/eval.py --model ./cube-sft-out --n 200
+python -m rubik.train.sft.eval --model ./cube-sft-out --n 200
 ```
 
 Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves),

@@ -2,9 +2,9 @@ import random
 
 import torch
 
-from engine import scramble_batch
-from rubik.cube import Cube as TensorCube
-import reference_cube as ref
+from rubik.train.sft.engine import scramble_batch
+from rubik.engine import Cube as TensorCube
+from rubik.train.sft import reference_cube as ref
 
 SIZE = 3
 N = SIZE - 1

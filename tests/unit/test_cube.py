@@ -2,8 +2,8 @@ import pytest
 
 import torch
 
-from rubik.action import build_moves_from_expr
-from rubik.cube import Cube
+from rubik.engine.action import build_moves_from_expr
+from rubik.engine import Cube
 
 
 class TestCube:

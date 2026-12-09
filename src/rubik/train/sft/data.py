@@ -1,6 +1,6 @@
 import random
 
-from engine import FACE_LABELS, scramble_batch
+from rubik.train.sft.engine import FACE_LABELS, scramble_batch
 
 TASK_PREFIX = "<task:mask-state>\n"
 

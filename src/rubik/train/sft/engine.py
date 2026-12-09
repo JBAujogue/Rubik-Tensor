@@ -1,6 +1,6 @@
 import numpy as np
 import torch
-from rubik.cube import Cube as TensorCube
+from rubik.engine import Cube as TensorCube
 
 FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
 

@@ -2,13 +2,13 @@ from typing import Literal, Self
 
 import torch
 
-from rubik.action import (
+from rubik.engine.action import (
     build_permutation_table,
     build_move_indices_from_coordinates,
     build_moves_from_expr,
     sample_moves,
 )
-from rubik.state import build_cube_tensor
+from rubik.engine.state import build_cube_tensor
 
 
 class Cube:

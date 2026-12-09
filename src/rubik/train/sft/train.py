@@ -5,8 +5,8 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
 from peft import LoraConfig
 from trl import SFTTrainer, SFTConfig
 
-from data import generate_dataset
-from collator import CubeMaskingCollator
+from rubik.train.sft.data import generate_dataset
+from rubik.train.sft.collator import CubeMaskingCollator
 
 
 def main():

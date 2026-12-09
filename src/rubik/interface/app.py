@@ -2,7 +2,7 @@ import gradio as gr
 
 from plotly import graph_objects as go
 
-from rubik.cube import Cube
+from rubik.engine import Cube
 from rubik.interface.plot import CubeVisualizer
 
 

@@ -4,9 +4,9 @@ import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from peft import PeftModel
 
-from data import make_example
-from engine import scramble_batch
-from collator import CubeMaskingCollator
+from rubik.train.sft.data import make_example
+from rubik.train.sft.engine import scramble_batch
+from rubik.train.sft.collator import CubeMaskingCollator
 
 
 def main():

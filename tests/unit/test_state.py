@@ -2,7 +2,7 @@ import pytest
 
 import torch
 
-from rubik.state import build_cube_tensor, build_permutation_matrix
+from rubik.engine.state import build_cube_tensor, build_permutation_matrix
 
 
 @pytest.mark.parametrize("cube_size, batch_size", [(2, 1), (3, 2), (5, 10), (20, 1)])

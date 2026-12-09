@@ -40,13 +40,12 @@ python -m rubik.train.sft.eval --model ./cube-sft-out --n 200
 
 ## Experiment tracking
 
-Training logs to TensorBoard and MLflow automatically (`report_to` in `train.py`),
-including a per-epoch `eval/masked_token_acc` on a held-out scramble set, and tags
-each MLflow run with the git commit hash. View with:
+Training logs to TrackIO automatically (`report_to="trackio"` in `train.py`, project
+`rubik-sft`), including a per-epoch `eval/masked_token_acc` on a held-out scramble set.
+Run names encode hyperparams and the git commit hash. View with:
 
 ```bash
-tensorboard --logdir ./cube-sft-out/runs
-mlflow ui --backend-store-uri ./mlruns
+trackio ui --project rubik-sft
 ```
 
 Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves),

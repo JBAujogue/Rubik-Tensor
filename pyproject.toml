@@ -20,8 +20,7 @@ torch-cu126 = [ "torch>=2.7.1" ]
 train = [
     "numpy>=2.0",
     "transformers>=5.0",
-    "mlflow>=2.20",
-    "tensorboard>=2.19",
+    "trackio>=0.1",
     "trl>=1.0",
     "peft>=0.15",
     "bitsandbytes>=0.45",

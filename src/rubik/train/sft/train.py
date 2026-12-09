@@ -31,16 +31,6 @@ class MaskedEvalCallback(TrainerCallback):
         self.batch_size = batch_size
         self.trainer = None
 
-    def on_train_begin(self, args, state, control, model=None, **kwargs):
-        try:
-            import mlflow
-
-            run = mlflow.active_run()
-            if run is not None:
-                mlflow.set_tag("git_commit", git_hash())
-        except Exception:
-            pass
-
     def on_epoch_end(self, args, state, control, model=None, **kwargs):
         model.eval()
         correct = 0
@@ -149,7 +139,7 @@ def main():
         num_train_epochs=args.epochs,
         logging_steps=20,
         save_strategy="epoch",
-        report_to=["tensorboard", "mlflow"],
+        report_to="trackio",
         run_name=run_name,
         seed=args.seed,
     )

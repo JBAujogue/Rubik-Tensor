@@ -38,6 +38,17 @@ python -m rubik.train.sft.train --model Qwen/Qwen2.5-3B-Instruct \
 python -m rubik.train.sft.eval --model ./cube-sft-out --n 200
 ```
 
+## Experiment tracking
+
+Training logs to TensorBoard and MLflow automatically (`report_to` in `train.py`),
+including a per-epoch `eval/masked_token_acc` on a held-out scramble set, and tags
+each MLflow run with the git commit hash. View with:
+
+```bash
+tensorboard --logdir ./cube-sft-out/runs
+mlflow ui --backend-store-uri ./mlruns
+```
+
 Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves),
 `--mlm-prob`, `--face-mask-prob`.
 

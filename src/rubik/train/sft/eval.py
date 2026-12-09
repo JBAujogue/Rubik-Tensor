@@ -5,31 +5,31 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 from peft import PeftModel
 
 from rubik.train.sft.data import make_example
-from rubik.train.sft.train import load_config
+from rubik.train.sft.config import TrainConfig
 from rubik.train.sft.engine import scramble_batch
 from rubik.train.sft.collator import CubeMaskingCollator
 
 
 def run_eval(config):
-    cfg = load_config(config)
-    ev = cfg["eval"]
-    model_path = cfg["out"]
-    base = cfg["model"]
+    cfg = TrainConfig.from_path(config)
+    ev = cfg.eval
+    model_path = cfg.out
+    base = cfg.model
 
     tok = AutoTokenizer.from_pretrained(model_path)
     base_model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=torch.bfloat16, device_map="auto")
     model = PeftModel.from_pretrained(base_model, model_path)
     model.eval()
 
-    rng = random.Random(ev["seed"])
+    rng = random.Random(ev.seed)
     correct = total = 0
-    for _ in range(ev["n"]):
-        cube = scramble_batch(cfg["data"]["cube_size"], 1, rng.randint(1, ev["max_depth"]), seed=rng.randint(0, 10**9))
+    for _ in range(ev.n):
+        cube = scramble_batch(cfg.data.cube_size, 1, rng.randint(1, ev.max_depth), seed=rng.randint(0, 10**9))
         ex = make_example(tok, cube.to_grids(0))
         collator = CubeMaskingCollator(
             mask_token_id=tok.convert_tokens_to_ids("[MASK]"),
             pad_token_id=tok.pad_token_id or 0,
-            mlm_prob=ev["mlm_prob"],
+            mlm_prob=ev.mlm_prob,
             face_mask_prob=0.0,
             seed=rng.randint(0, 10**9),
         )

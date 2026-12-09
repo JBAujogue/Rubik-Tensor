@@ -1,4 +1,4 @@
-model: Qwen/Qwen2.5-3B-Instruct
+model: Qwen/Qwen3.5-4B
 out: ./cube-sft-out
 seed: 0
 

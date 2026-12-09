@@ -1,5 +1,6 @@
 import os
 import subprocess
+from pathlib import Path
 
 import torch
 import yaml
@@ -13,8 +14,7 @@ from rubik.train.sft.data import generate_dataset
 
 
 def load_config(path):
-    with open(path) as f:
-        return yaml.safe_load(f)
+    return yaml.safe_load(Path(path).read_text())
 
 
 def git_hash():
@@ -121,7 +121,7 @@ def run_sft(config):
     )
 
     os.environ.setdefault("TRACKIO_PROJECT", track_cfg["project"])
-    os.environ.setdefault("TRACKIO_ROOT", os.path.abspath(track_cfg["root"]))
+    os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg["root"]).resolve()))
     run_name = (
         f"mask-state-{cfg['model'].split('/')[-1]}-n{data_cfg['examples']}-d{data_cfg['max_depth']}"
         f"-p{mask_cfg['mlm_prob']}-{git_hash()}"

@@ -4,8 +4,8 @@ import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from peft import PeftModel
 
-from cube import Cube
 from data import make_example
+from engine import scramble_batch
 from collator import CubeMaskingCollator
 
 
@@ -15,6 +15,7 @@ def main():
     p.add_argument("--base", default="Qwen/Qwen2.5-3B-Instruct")
     p.add_argument("--n", type=int, default=200)
     p.add_argument("--max-depth", type=int, default=20)
+    p.add_argument("--size", type=int, default=3)
     p.add_argument("--mlm-prob", type=float, default=0.25)
     p.add_argument("--seed", type=int, default=123)
     args = p.parse_args()
@@ -27,9 +28,8 @@ def main():
     rng = random.Random(args.seed)
     correct = total = 0
     for _ in range(args.n):
-        cube = Cube()
-        cube.scramble(rng.randint(1, args.max_depth), rng)
-        ex = make_example(tok, cube)
+        cube = scramble_batch(args.size, 1, rng.randint(1, args.max_depth), seed=rng.randint(0, 10**9))
+        ex = make_example(tok, cube.to_grids(0))
         collator = CubeMaskingCollator(
             mask_token_id=tok.convert_tokens_to_ids("[MASK]"),
             pad_token_id=tok.pad_token_id or 0,

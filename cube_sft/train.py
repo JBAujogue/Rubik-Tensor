@@ -14,6 +14,8 @@ def main():
     p.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     p.add_argument("--examples", type=int, default=50000)
     p.add_argument("--max-depth", type=int, default=20)
+    p.add_argument("--size", type=int, default=3)
+    p.add_argument("--all-slices", action="store_true")
     p.add_argument("--epochs", type=float, default=2.0)
     p.add_argument("--out", default="./cube-sft-out")
     p.add_argument("--mlm-prob", type=float, default=0.25)
@@ -25,7 +27,14 @@ def main():
     tok.add_special_tokens({"additional_special_tokens": ["[MASK]", "<task:mask-state>"]})
     mask_id = tok.convert_tokens_to_ids("[MASK]")
 
-    examples = generate_dataset(tok, args.examples, args.max_depth, args.seed)
+    examples = generate_dataset(
+        tok,
+        args.examples,
+        cube_size=args.size,
+        max_depth=args.max_depth,
+        seed=args.seed,
+        outer_only=not args.all_slices,
+    )
     ds = Dataset.from_list(examples)
 
     bnb = BitsAndBytesConfig(

@@ -7,3 +7,5 @@ datasets
 accelerate
 liger-kernel
 flash-attn
+numpy
+# rubik engine: pip install -e . from repo root

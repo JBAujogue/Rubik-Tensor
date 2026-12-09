@@ -111,6 +111,29 @@ class Cube:
         l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
         return "\n".join([l1, l2, l3])
 
+    def to_grids(self, index: int = 0) -> list[list[list[str]]]:
+        """
+        Return the six faces of a cube in the batch as grids of color letters.
+
+        Faces are returned in the order [U, R, F, D, L, B], each as a list of
+        cube_size rows of cube_size single-letter color strings.
+        """
+        size = (6, self.cube_size, self.cube_size, self.cube_size)
+        batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
+        batch = batch.to(device="cpu", dtype=torch.int64, copy=True).to_dense()
+
+        n = self.cube_size - 1
+        face_indices = [
+            batch[0, :, :, n].transpose(0, 1),
+            batch[3, n, :, :].transpose(0, 1).flip(0),
+            batch[2, :, n, :].transpose(0, 1).flip(0),
+            batch[5, :, :, 0].transpose(0, 1).flip(0),
+            batch[1, 0, :, :].transpose(0, 1).flip(0).flip(1),
+            batch[4, :, 0, :].transpose(0, 1).flip(0),
+        ]
+        palette = {1: "U", 2: "L", 3: "F", 4: "R", 5: "B", 6: "D"}
+        return [[[palette[i] for i in row] for row in face.tolist()] for face in face_indices]
+
     def to(self, device: str | torch.device) -> Self:
         """
         Move data to the supplied device.

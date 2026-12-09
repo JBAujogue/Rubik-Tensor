@@ -1,16 +1,18 @@
-from cube import Cube, FACES
+import random
+
+from engine import FACE_LABELS, scramble_batch
 
 TASK_PREFIX = "<task:mask-state>\n"
 
 
-def make_example(tokenizer, cube):
+def make_example(tokenizer, grids):
     ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
     sticker_spans = []
     face_groups = []
-    for face in FACES:
+    for face, grid in zip(FACE_LABELS, grids):
         ids += tokenizer.encode(face + ":\n", add_special_tokens=False)
         group = []
-        for row in cube.grid(face):
+        for row in grid:
             for ch in row:
                 piece_ids = tokenizer.encode(" " + ch, add_special_tokens=False)
                 start = len(ids)
@@ -19,9 +21,8 @@ def make_example(tokenizer, cube):
             ids += tokenizer.encode("\n", add_special_tokens=False)
         face_groups.append(group)
         sticker_spans.extend(group)
-    eos = tokenizer.eos_token_id
-    if eos is not None:
-        ids.append(eos)
+    if tokenizer.eos_token_id is not None:
+        ids.append(tokenizer.eos_token_id)
     return {
         "input_ids": ids,
         "sticker_spans": sticker_spans,
@@ -29,14 +30,15 @@ def make_example(tokenizer, cube):
     }
 
 
-def generate_dataset(tokenizer, n_examples, max_depth=20, seed=0):
-    import random
-
+def generate_dataset(tokenizer, n_examples, cube_size=3, max_depth=20, seed=0, chunk=256, outer_only=True):
     rng = random.Random(seed)
     examples = []
-    for _ in range(n_examples):
-        cube = Cube()
+    done = 0
+    while done < n_examples:
+        b = min(chunk, n_examples - done)
         depth = rng.randint(1, max_depth)
-        cube.scramble(depth, rng)
-        examples.append(make_example(tokenizer, cube))
+        cube = scramble_batch(cube_size, b, depth, seed=seed + done, outer_only=outer_only)
+        for i in range(b):
+            examples.append(make_example(tokenizer, cube.to_grids(i)))
+        done += b
     return examples

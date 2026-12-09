@@ -1,0 +1,9 @@
+torch
+transformers
+trl
+peft
+bitsandbytes
+datasets
+accelerate
+liger-kernel
+flash-attn

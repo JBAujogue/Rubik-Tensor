@@ -1,0 +1,96 @@
+import argparse
+import torch
+from datasets import Dataset
+from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
+from peft import LoraConfig
+from trl import SFTTrainer, SFTConfig
+
+from data import generate_dataset
+from collator import CubeMaskingCollator
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
+    p.add_argument("--examples", type=int, default=50000)
+    p.add_argument("--max-depth", type=int, default=20)
+    p.add_argument("--epochs", type=float, default=2.0)
+    p.add_argument("--out", default="./cube-sft-out")
+    p.add_argument("--mlm-prob", type=float, default=0.25)
+    p.add_argument("--face-mask-prob", type=float, default=0.05)
+    p.add_argument("--seed", type=int, default=0)
+    args = p.parse_args()
+
+    tok = AutoTokenizer.from_pretrained(args.model)
+    tok.add_special_tokens({"additional_special_tokens": ["[MASK]", "<task:mask-state>"]})
+    mask_id = tok.convert_tokens_to_ids("[MASK]")
+
+    examples = generate_dataset(tok, args.examples, args.max_depth, args.seed)
+    ds = Dataset.from_list(examples)
+
+    bnb = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_use_double_quant=True,
+    )
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model,
+        quantization_config=bnb,
+        device_map="auto",
+        attn_implementation="flash_attention_2",
+    )
+    model.resize_token_embeddings(len(tok))
+
+    lora = LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+        task_type="CAUSAL_LM",
+    )
+
+    cfg = SFTConfig(
+        output_dir=args.out,
+        per_device_train_batch_size=8,
+        gradient_accumulation_steps=4,
+        gradient_checkpointing=True,
+        optim="paged_adamw_8bit",
+        learning_rate=1e-4,
+        lr_scheduler_type="cosine",
+        warmup_ratio=0.03,
+        max_length=512,
+        packing=False,
+        group_by_length=True,
+        bf16=True,
+        use_liger_kernel=True,
+        num_train_epochs=args.epochs,
+        logging_steps=20,
+        save_strategy="epoch",
+        report_to="none",
+        seed=args.seed,
+    )
+
+    collator = CubeMaskingCollator(
+        mask_token_id=mask_id,
+        pad_token_id=tok.pad_token_id or 0,
+        mlm_prob=args.mlm_prob,
+        face_mask_prob=args.face_mask_prob,
+        seed=args.seed,
+    )
+
+    trainer = SFTTrainer(
+        model=model,
+        args=cfg,
+        train_dataset=ds,
+        data_collator=collator,
+        peft_config=lora,
+        processing_class=tok,
+    )
+    trainer.train()
+    trainer.save_model(args.out)
+    tok.save_pretrained(args.out)
+
+
+if __name__ == "__main__":
+    main()

@@ -37,6 +37,13 @@ def main():
     )
     ds = Dataset.from_list(examples)
 
+    try:
+        import flash_attn  # noqa: F401
+
+        attn_impl = "flash_attention_2"
+    except ImportError:
+        attn_impl = "sdpa"
+
     bnb = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -47,7 +54,7 @@ def main():
         args.model,
         quantization_config=bnb,
         device_map="auto",
-        attn_implementation="flash_attention_2",
+        attn_implementation=attn_impl,
     )
     model.resize_token_embeddings(len(tok))
 

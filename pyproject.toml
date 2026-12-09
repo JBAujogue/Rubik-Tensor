@@ -19,7 +19,6 @@ torch-cu126 = [ "torch>=2.7.1" ]
 [dependency-groups]
 train = [
     "numpy>=2.0",
-    "torch>=2.7.1",
     "transformers>=4.50",
     "trl>=0.18",
     "peft>=0.15",
@@ -27,6 +26,8 @@ train = [
     "accelerate>=1.6",
     "datasets>=3.5",
     "liger-kernel>=0.5",
+    # optional, enables flash-attention-2 in train.py (wheels: https://github.com/Dao-AILab/flash-attention/releases):
+    # "flash-attn>=2.7",
 ]
 
 dev = [
@@ -55,6 +56,11 @@ torch = [
 ]
 
 [[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
+[[tool.uv.index]]
 name = "torch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
@@ -63,10 +69,6 @@ explicit = true
 name = "torch-cu126"
 url = "https://download.pytorch.org/whl/cu126"
 explicit = true
-
-[[tool.uv.index]]
-name = "pypi"
-url = "https://pypi.python.org/simple"
 
 [tool.ruff]
 line-length = 120

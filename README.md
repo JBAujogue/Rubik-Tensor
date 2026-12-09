@@ -18,7 +18,7 @@ See the HF Space [JBAujogue/Rubik-Tensor](https://huggingface.co/spaces/JBAujogu
 Install the project with [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```shell
-uv sync --extra <extra>
+uv sync --extra <extra>            # add --group train for the LLM SFT pipeline (see src/rubik/train/sft/README.md)
 ```
 
 where `<extra>` should be one of the following:

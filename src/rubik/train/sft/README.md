@@ -23,7 +23,10 @@ Multitask SFT pipeline for training an LLM on Rubik's cube state recovery
 ## Setup
 
 ```bash
-uv sync --group train --extra torch-cpu   # or: pip install -e . plus the train group
+uv sync --group train --extra torch-cu126   # Windows/GPU box (CUDA 12.6)
+uv sync --group train --extra torch-cpu     # CPU-only
+# optional, enables flash-attention-2 (FA2) in train.py; without it train.py falls back to SDPA:
+#   pip install flash-attn --no-build-isolation  (wheels: https://github.com/Dao-AILab/flash-attention/releases)
 ```
 
 ## Run

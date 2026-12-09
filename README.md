@@ -34,7 +34,7 @@ where `<extra>` should be one of the following:
 ### Launch the web interface
 
 ```shell
-python -m rubik interface
+python -m rubik.interface
 ```
 
 ### Use the python API

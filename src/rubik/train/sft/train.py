@@ -1,4 +1,5 @@
 import argparse
+import os
 import subprocess
 
 import torch
@@ -119,6 +120,8 @@ def main():
         task_type="CAUSAL_LM",
     )
 
+    os.environ.setdefault("TRACKIO_PROJECT", "rubik-sft")
+    os.environ.setdefault("TRACKIO_ROOT", os.path.abspath("trackio"))
     run_name = (
         f"mask-state-{args.model.split('/')[-1]}-n{args.examples}-d{args.max_depth}-p{args.mlm_prob}-{git_hash()}"
     )

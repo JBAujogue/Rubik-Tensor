@@ -45,8 +45,10 @@ Training logs to TrackIO automatically (`report_to="trackio"` in `train.py`, pro
 Run names encode hyperparams and the git commit hash. View with:
 
 ```bash
-trackio ui --project rubik-sft
+TRACKIO_ROOT=./trackio trackio ui --project rubik-sft
 ```
+
+Runs are stored locally under `./trackio/` (set at train time via `TRACKIO_ROOT`).
 
 Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves),
 `--mlm-prob`, `--face-mask-prob`.

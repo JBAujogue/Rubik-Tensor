@@ -49,7 +49,7 @@ Useful flags: `--size N` (any N>=2), `--all-slices` (include middle-slice moves)
 ## State format
 
 ```
-<task:mask-state>
+Task: recover the masked stickers of the cube state.
 U:
 U R R
 U U B

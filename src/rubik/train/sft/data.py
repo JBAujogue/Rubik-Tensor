@@ -2,7 +2,7 @@ import random
 
 from rubik.train.sft.engine import FACE_LABELS, scramble_batch
 
-TASK_PREFIX = "<task:mask-state>\n"
+TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
 def make_example(tokenizer, grids):

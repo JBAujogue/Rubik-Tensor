@@ -65,7 +65,7 @@ def run_sft(config):
     seed = cfg.seed
 
     tok = AutoTokenizer.from_pretrained(cfg.model)
-    tok.add_special_tokens({"additional_special_tokens": ["[MASK]", "<task:mask-state>"]})
+    tok.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
     mask_id = tok.convert_tokens_to_ids("[MASK]")
 
     examples = generate_dataset(

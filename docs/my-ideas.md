@@ -19,6 +19,11 @@ Thus, when considering this toy model, can the try to:
 
 - Use a task-specific state encoder and planner to solve the problem.
   The resulting models know nothing more than solving the task at hand, which is unrealistic in real-world models where common sense is mandatory.
+  References are:
+  - [Cubegpt](https://github.com/stanleytheli/cubegpt-4/tree/main) - Transformer-based, comparing custom architectures trained from scratch.
+  - [CayleyPy](https://github.com/cayleypy/cayleypy/tree/main) and [CayleyPy-cube](https://github.com/khoruzhii/cayleypy-cube/tree/main), basic MLP with a focus on the environment symmetries.
+  - [EfficientCube](https://github.com/kyo-takano/efficientcube/tree/main), basic MLP with a focus on data generation and the training protocol.
+  - [RubiksCube-OptimalSolver](https://github.com/hkociemba/RubiksCube-OptimalSolver/tree/master) and [RubiksCube-TwophaseSolver](https://github.com/hkociemba/RubiksCube-TwophaseSolver/tree/master) are non-AI solvers.
 - Use a pretrained model as state encoder and planner, and finetune it to the problem.
   This approach is largely sub-optimal on the toy model, but is realistic as the base model and approach can be generalized to non-toy models of similar nature,
   where the base capabilities of the pretrained model are mandatory.

@@ -50,7 +50,7 @@ def singmaster_to_triples(mapping, seq):
     return triples
 
 
-def main():
+def run_equivalence():
     mapping = derive_mapping()
     print("derived Singmaster->engine mapping:", mapping)
 
@@ -68,7 +68,3 @@ def main():
     uniq = {tuple(tuple(tuple(c for c in row) for row in face) for face in g) for g in grids}
     assert len(uniq) == 8
     print("EQUIVALENCE OK: 50 random scrambles (depth 1-30) match between reference and engine")
-
-
-if __name__ == "__main__":
-    main()

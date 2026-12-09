@@ -1,7 +1,5 @@
-import argparse
 import os
 import subprocess
-from pathlib import Path
 
 import torch
 import yaml
@@ -12,8 +10,6 @@ from trl import SFTTrainer, SFTConfig
 
 from rubik.train.sft.collator import CubeMaskingCollator
 from rubik.train.sft.data import generate_dataset
-
-DEFAULT_CONFIG = Path(__file__).parent / "config.yaml"
 
 
 def load_config(path):
@@ -63,11 +59,8 @@ class MaskedEvalCallback(TrainerCallback):
             self.trainer.log({"eval/masked_token_acc": acc})
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--config", default=str(DEFAULT_CONFIG))
-    args = p.parse_args()
-    cfg = load_config(args.config)
+def run_sft(config):
+    cfg = load_config(config)
 
     data_cfg = cfg["data"]
     mask_cfg = cfg["masking"]
@@ -183,7 +176,3 @@ def main():
     trainer.train()
     trainer.save_model(cfg["out"])
     tok.save_pretrained(cfg["out"])
-
-
-if __name__ == "__main__":
-    main()

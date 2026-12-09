@@ -33,3 +33,9 @@ training:
 tracking:
   project: rubik-sft
   root: ./trackio
+
+eval:
+  n: 200
+  max_depth: 20
+  mlm_prob: 0.25
+  seed: 123

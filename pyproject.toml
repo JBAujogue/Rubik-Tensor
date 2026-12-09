@@ -19,7 +19,7 @@ torch-cu126 = [ "torch>=2.7.1" ]
 [dependency-groups]
 train = [
     "numpy>=2.0",
-    "transformers>=4.50",
+    "transformers>=5.0",
     "trl>=0.18",
     "peft>=0.15",
     "bitsandbytes>=0.45",

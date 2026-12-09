@@ -70,7 +70,7 @@ def main():
         output_dir=args.out,
         per_device_train_batch_size=8,
         gradient_accumulation_steps=4,
-        gradient_checkpointing=True,
+        activation_checkpointing=True,
         optim="paged_adamw_8bit",
         learning_rate=1e-4,
         lr_scheduler_type="cosine",

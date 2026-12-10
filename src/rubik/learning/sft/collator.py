@@ -1,6 +1,6 @@
 import random
 import torch
-from typing import Any
+from typing import Any, Sequence
 
 
 class CubeMaskingCollator:
@@ -18,7 +18,7 @@ class CubeMaskingCollator:
         self.face_mask_prob = face_mask_prob
         self.rng = random.Random(seed)
 
-    def __call__(self, features) -> dict[str, Any]:
+    def __call__(self, features: Sequence[dict]) -> dict[str, Any]:
         batch_ids, batch_labels = [], []
         for f in features:
             ids = list(f["input_ids"])

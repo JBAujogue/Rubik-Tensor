@@ -2,6 +2,7 @@ import os
 import subprocess
 from pathlib import Path
 import torch
+from torch.utils.data import DataLoader
 from datasets import Dataset
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, TrainerCallback
 from peft import LoraConfig
@@ -24,7 +25,7 @@ class MaskedEvalCallback(TrainerCallback):
         eval_steps: int = 200,
         eval_at_step_zero: bool = False,
     ):
-        self.eval_examples = dataset
+        self.dataset = dataset
         self.collator = CubeMaskingCollator(
             mask_token_id=mask_token_id,
             pad_token_id=pad_token_id,
@@ -58,8 +59,12 @@ class MaskedEvalCallback(TrainerCallback):
         handle = model.get_output_embeddings().register_forward_hook(hook)
         try:
             with torch.inference_mode():
-                for i in range(0, len(self.eval_examples), self.batch_size):
-                    batch = self.collator(self.eval_examples[i : i + self.batch_size])
+                dataloader = DataLoader(
+                    dataset=self.dataset,
+                    batch_size=self.batch_size,
+                    collate_fn=self.collator,
+                )
+                for batch in dataloader:
                     input_ids = batch["input_ids"].to(model.device)
                     attention_mask = batch["attention_mask"].to(model.device)
                     labels = batch["labels"].to(model.device)
@@ -73,6 +78,7 @@ class MaskedEvalCallback(TrainerCallback):
                     total += mask.sum().item()
         finally:
             handle.remove()
+
         model.train()
         acc = correct / max(total, 1)
         if self.trainer is not None:
@@ -134,7 +140,6 @@ def run_sft(config_path: str) -> None:
         outer_only=data_cfg.outer_only,
         seed=seed + 10**6,
     )
-
     # prepare trainer
     lora_config = LoraConfig(**lora_cfg.to_dict(), task_type="CAUSAL_LM")
     sft_config = SFTConfig(**cfg.sft_kwargs(run_name))

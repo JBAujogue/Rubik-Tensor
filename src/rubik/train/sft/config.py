@@ -60,6 +60,7 @@ class TrainingConfig:
     logging_steps: int = 20
     save_strategy: str = "epoch"
     report_to: str = "trackio"
+    remove_unused_columns: bool = False
 
 
 @dataclass

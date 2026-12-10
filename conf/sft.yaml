@@ -29,6 +29,7 @@ training:
   max_length: 512
   logging_steps: 20
   bf16: true
+  use_kernels: false  # transformers>=5.25 hub kernels import triton (linux-only); keep off on Windows
 
 tracking:
   project: rubik-sft

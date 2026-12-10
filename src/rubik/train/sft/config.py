@@ -38,6 +38,7 @@ class TrainingConfig:
     max_length: int = 512
     logging_steps: int = 20
     bf16: bool = True
+    use_kernels: bool = False
 
 
 @dataclass

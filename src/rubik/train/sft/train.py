@@ -105,7 +105,7 @@ def run_sft(config):
         quantization_config=bnb,
         device_map="auto",
         attn_implementation=attn_impl,
-        use_kernels=False,
+        use_kernels=train_cfg.use_kernels,
     )
     model.resize_token_embeddings(len(tok))
 

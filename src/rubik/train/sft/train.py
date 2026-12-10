@@ -81,6 +81,9 @@ class MaskedEvalCallback(TrainerCallback):
         finally:
             handle.remove()
         model.train()
+        acc = correct / max(total, 1)
+        if self.trainer is not None:
+            self.trainer.log({"eval/masked_token_acc": acc})
 
 
 def run_sft(config):

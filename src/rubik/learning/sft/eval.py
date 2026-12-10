@@ -16,9 +16,9 @@ def run_eval(config_path: str) -> None:
     eval_config = cfg.eval
     model_path = cfg.out
 
-    tok = AutoTokenizer.from_pretrained(model_path)
+    tokenizer = AutoTokenizer.from_pretrained(model_path)
     base_model = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict(), dtype=torch.bfloat16)
-    base_model.resize_token_embeddings(len(tok))
+    base_model.resize_token_embeddings(len(tokenizer))
     model = PeftModel.from_pretrained(base_model, model_path)
     model.eval()
 
@@ -32,13 +32,13 @@ def run_eval(config_path: str) -> None:
             outer_only=cfg.data.outer_only,
         )
         collator = CubeMaskingCollator(
-            mask_token_id=tok.convert_tokens_to_ids("[MASK]"),
-            pad_token_id=tok.pad_token_id or 0,
+            mask_token_id=tokenizer.convert_tokens_to_ids("[MASK]"),
+            pad_token_id=tokenizer.pad_token_id or 0,
             mlm_prob=eval_config.mlm_prob,
             face_mask_prob=0.0,
             seed=rng.randint(0, 10**9),
         )
-        batch = collator([make_example(tok, cube.to_grids(0))])
+        batch = collator([make_example(tokenizer, cube.to_grids(0))])
         with torch.no_grad():
             logits = model(
                 input_ids=batch["input_ids"].to(model.device),

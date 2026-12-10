@@ -1,26 +1,33 @@
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 
 @dataclass
-class DataConfig:
-    examples: int = 50000
-    eval_examples: int = 256
-    cube_size: int = 3
-    max_depth: int = 20
-    all_slices: bool = True
+class BaseConfig:
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass
-class MaskingConfig:
+class DataConfig(BaseConfig):
+    train_size: int = 50000
+    eval_size: int = 256
+    cube_size: int = 3
+    max_depth: int = 20
+    outer_only: bool = False
+
+
+@dataclass
+class MaskingConfig(BaseConfig):
     mlm_prob: float = 0.25
     face_mask_prob: float = 0.05
 
 
 @dataclass
-class LoraConfig:
+class LoraConfig(BaseConfig):
     r: int = 16
     lora_alpha: int = 32
     lora_dropout: float = 0.05
@@ -28,23 +35,21 @@ class LoraConfig:
 
 
 @dataclass
-class ModelConfig:
-    name: str = "Qwen/Qwen3.5-4B"
+class ModelConfig(BaseConfig):
+    pretrained_model_name_or_path: str = "Qwen/Qwen3.5-4B"
     use_kernels: bool = False
     device_map: str = "cuda:0"
-
-    def load_kwargs(self):
-        return {k: v for k, v in asdict(self).items() if k != "name"}
+    attn_implementation: str = "sdpa"
 
 
 @dataclass
-class TrackingConfig:
+class TrackingConfig(BaseConfig):
     project: str = "cube-sft-out"
     root: str = "artifacts/trackio"
 
 
 @dataclass
-class TrainingConfig:
+class TrainingConfig(BaseConfig):
     per_device_train_batch_size: int = 8
     gradient_accumulation_steps: int = 4
     activation_checkpointing: bool = True
@@ -64,7 +69,7 @@ class TrainingConfig:
 
 
 @dataclass
-class EvalConfig:
+class EvalConfig(BaseConfig):
     n: int = 200
     eval_steps: int = 200
     eval_at_step_zero: bool = False
@@ -86,10 +91,10 @@ class TrainConfig:
     eval: EvalConfig = field(default_factory=EvalConfig)
 
     def __post_init__(self):
-        if not self.data.all_slices and self.data.cube_size > 3:
+        if self.data.outer_only and self.data.cube_size > 3:
             raise ValueError(
-                f"all_slices=false with cube_size={self.data.cube_size} leaves inner facets unmoved; "
-                "set data.all_slices=true for cube_size > 3"
+                f"outer_only=true with cube_size={self.data.cube_size} leaves inner facets unmoved; "
+                "set data.outer_only=false for cube_size > 3"
             )
 
     def sft_kwargs(self, run_name):

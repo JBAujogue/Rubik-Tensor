@@ -1,11 +1,14 @@
 import random
+from typing import Any
+from datasets import Dataset
 
-from rubik.train.sft.engine import FACE_LABELS, scramble_batch
+from rubik.engine import Cube
 
+FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
 TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
-def make_example(tokenizer, grids):
+def make_example(tokenizer, grids) -> dict[str, Any]:
     ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
     sticker_spans = []
     face_groups = []
@@ -31,15 +34,27 @@ def make_example(tokenizer, grids):
     }
 
 
-def generate_dataset(tokenizer, n_examples, cube_size=3, max_depth=20, seed=0, chunk=256, outer_only=True):
+def generate_dataset(
+    tokenizer,
+    cube_size: int,
+    max_depth: int,
+    n_examples: int,
+    outer_only: bool,
+    seed: int = 0,
+    chunk: int = 256,
+) -> Dataset:
     rng = random.Random(seed)
     examples = []
     done = 0
     while done < n_examples:
-        b = min(chunk, n_examples - done)
-        depth = rng.randint(1, max_depth)
-        cube = scramble_batch(cube_size, b, depth, seed=seed + done, outer_only=outer_only)
-        for i in range(b):
-            examples.append(make_example(tokenizer, cube.to_grids(i)))
-        done += b
-    return examples
+        # generate a batch of scrambled cubes
+        batch_size = min(chunk, n_examples - done)
+        num_moves = rng.randint(1, max_depth)
+        cube = Cube(cube_size=cube_size, batch_size=batch_size)
+        cube.scramble(num_moves=num_moves, seed=seed + done, outer_only=outer_only)
+
+        # collect each cube's grid of facets
+        examples += [make_example(tokenizer, cube.to_grids(i)) for i in range(batch_size)]
+        done += batch_size
+
+    return Dataset.from_list(examples)

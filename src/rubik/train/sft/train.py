@@ -1,4 +1,3 @@
-import inspect
 import os
 import subprocess
 from pathlib import Path
@@ -9,31 +8,23 @@ from peft import LoraConfig
 from trl import SFTTrainer, SFTConfig
 
 from rubik.train.sft.collator import CubeMaskingCollator
-
 from rubik.train.sft.config import TrainConfig
 from rubik.train.sft.data import generate_dataset
-
-
-def git_hash():
-    try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
-    except Exception:
-        return "unknown"
 
 
 class MaskedEvalCallback(TrainerCallback):
     def __init__(
         self,
-        eval_examples,
-        mask_token_id,
-        pad_token_id,
-        mlm_prob,
-        face_mask_prob=0.0,
-        batch_size=32,
-        eval_steps=200,
-        eval_at_step_zero=False,
+        dataset: Dataset,
+        mask_token_id: int,
+        pad_token_id: int,
+        mlm_prob: float,
+        face_mask_prob: float = 0.0,
+        batch_size: int = 32,
+        eval_steps: int = 200,
+        eval_at_step_zero: bool = False,
     ):
-        self.eval_examples = eval_examples
+        self.eval_examples = dataset
         self.collator = CubeMaskingCollator(
             mask_token_id=mask_token_id,
             pad_token_id=pad_token_id,
@@ -46,14 +37,16 @@ class MaskedEvalCallback(TrainerCallback):
         self.eval_at_step_zero = eval_at_step_zero
         self.trainer = None
 
-    def on_step_end(self, args, state, control, model=None, **kwargs):
+    def on_step_end(self, args, state, control, model=None, **kwargs) -> None:
         if state.global_step % self.eval_steps == 0 and (state.global_step > 0 or self.eval_at_step_zero):
             self._run_eval(model)
+        return
 
-    def on_epoch_end(self, args, state, control, model=None, **kwargs):
+    def on_epoch_end(self, args, state, control, model=None, **kwargs) -> None:
         self._run_eval(model)
+        return
 
-    def _run_eval(self, model):
+    def _run_eval(self, model) -> None:
         model.eval()
         correct = 0
         total = 0
@@ -81,112 +74,102 @@ class MaskedEvalCallback(TrainerCallback):
         finally:
             handle.remove()
         model.train()
+        return
 
 
-def run_sft(config):
-    cfg = TrainConfig.from_path(config)
-
+def run_sft(config_path: str) -> None:
+    # load configs
+    cfg = TrainConfig.from_path(config_path)
     data_cfg = cfg.data
     mask_cfg = cfg.masking
     lora_cfg = cfg.lora
     track_cfg = cfg.tracking
     seed = cfg.seed
+    # TODO: assert that cfg.out is non-existent or an empty folder
 
-    tok = AutoTokenizer.from_pretrained(cfg.model.name)
-    tok.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
-    mask_id = tok.convert_tokens_to_ids("[MASK]")
-
-    examples = generate_dataset(
-        tok,
-        data_cfg.examples,
-        cube_size=data_cfg.cube_size,
-        max_depth=data_cfg.max_depth,
-        seed=seed,
-        outer_only=not data_cfg.all_slices,
+    # set run name and tracking
+    os.environ.setdefault("TRACKIO_PROJECT", track_cfg.project)
+    os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
+    run_name = (
+        f"mask-state"
+        f"-{cfg.model.name.split('/')[-1]}"
+        f"-n{data_cfg.train_size}"
+        f"-d{data_cfg.max_depth}"
+        f"-p{mask_cfg.mlm_prob}"
+        f"-{git_hash()}"
     )
-    eval_examples = generate_dataset(
-        tok,
-        data_cfg.eval_examples,
-        cube_size=data_cfg.cube_size,
-        max_depth=data_cfg.max_depth,
-        seed=seed + 10**6,
-        outer_only=not data_cfg.all_slices,
-    )
-    ds = Dataset.from_list(examples)
+    # load tokenizer
+    # TODO: add the mask token only if not present in tokenizer vocab
+    tokenizer = AutoTokenizer.from_pretrained(cfg.model.name)
+    tokenizer.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
+    mask_id = tokenizer.convert_tokens_to_ids("[MASK]")
 
-    try:
-        import flash_attn  # noqa: F401
-
-        attn_impl = "flash_attention_2"
-    except ImportError:
-        attn_impl = "sdpa"
-
+    # load model
     bnb = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
         bnb_4bit_compute_dtype=torch.bfloat16,
         bnb_4bit_use_double_quant=True,
     )
-    model = AutoModelForCausalLM.from_pretrained(
-        cfg.model.name,
-        quantization_config=bnb,
-        attn_implementation=attn_impl,
-        **cfg.model.load_kwargs(),
-    )
-    model.resize_token_embeddings(len(tok))
+    model = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict(), quantization_config=bnb)
+    model.resize_token_embeddings(len(tokenizer))
 
-    lora = LoraConfig(
-        r=lora_cfg.r,
-        lora_alpha=lora_cfg.lora_alpha,
-        lora_dropout=lora_cfg.lora_dropout,
-        target_modules=lora_cfg.target_modules,
-        task_type="CAUSAL_LM",
-    )
-
-    os.environ.setdefault("TRACKIO_PROJECT", track_cfg.project)
-    os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
-    run_name = (
-        f"mask-state-{cfg.model.name.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
-        f"-p{mask_cfg.mlm_prob}-{git_hash()}"
-    )
-    sft_kwargs = cfg.sft_kwargs(run_name)
-    valid = set(inspect.signature(SFTConfig.__init__).parameters)
-    unknown = sorted(set(sft_kwargs) - valid)
-    if unknown:
-        from importlib.metadata import version
-
-        raise TypeError(
-            f"SFTConfig got unknown kwargs (trl {version('trl')}, transformers {version('transformers')}): {unknown}"
-        )
-    sft_cfg = SFTConfig(**sft_kwargs)
-
-    collator = CubeMaskingCollator(
-        mask_token_id=mask_id,
-        pad_token_id=tok.pad_token_id or 0,
-        mlm_prob=mask_cfg.mlm_prob,
-        face_mask_prob=mask_cfg.face_mask_prob,
+    # generate train and eval datasets
+    train_dataset = generate_dataset(
+        tokenizer=tokenizer,
+        cube_size=data_cfg.cube_size,
+        max_depth=data_cfg.max_depth,
+        n_examples=data_cfg.train_size,
+        outer_only=data_cfg.outer_only,
         seed=seed,
     )
+    eval_dataset = generate_dataset(
+        tokenizer=tokenizer,
+        cube_size=data_cfg.cube_size,
+        max_depth=data_cfg.max_depth,
+        n_examples=data_cfg.eval_size,
+        outer_only=data_cfg.outer_only,
+        seed=seed + 10**6,
+    )
 
+    # prepare trainer
+    lora_config = LoraConfig(**lora_cfg.to_dict(), task_type="CAUSAL_LM")
+    sft_config = SFTConfig(**cfg.sft_kwargs(run_name))
+    collator = CubeMaskingCollator(
+        mask_token_id=mask_id,
+        pad_token_id=tokenizer.pad_token_id,
+        seed=seed,
+        **mask_cfg.to_dict(),
+    )
     trainer = SFTTrainer(
         model=model,
-        args=sft_cfg,
-        train_dataset=ds,
+        args=sft_config,
+        train_dataset=train_dataset,
         data_collator=collator,
-        peft_config=lora,
-        processing_class=tok,
+        peft_config=lora_config,
+        processing_class=tokenizer,
     )
-    eval_cb = MaskedEvalCallback(
-        eval_examples,
+    callback = MaskedEvalCallback(
+        eval_dataset,
         mask_token_id=mask_id,
-        pad_token_id=tok.pad_token_id or 0,
+        pad_token_id=tokenizer.pad_token_id or 0,
         mlm_prob=mask_cfg.mlm_prob,
         face_mask_prob=mask_cfg.face_mask_prob,
         eval_steps=cfg.eval.eval_steps,
         eval_at_step_zero=cfg.eval.eval_at_step_zero,
     )
-    eval_cb.trainer = trainer
-    trainer.add_callback(eval_cb)
+    callback.trainer = trainer
+    trainer.add_callback(callback)
+
+    # train and save tokenizer and model
     trainer.train()
     trainer.save_model(cfg.out)
-    tok.save_pretrained(cfg.out)
+    tokenizer.save_pretrained(cfg.out)
+    return
+
+
+def git_hash():
+    try:
+        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"

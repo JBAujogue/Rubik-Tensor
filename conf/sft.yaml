@@ -2,11 +2,11 @@ out: artifacts/checkpoints/cube-sft-out
 seed: 0
 
 data:
-  examples: 50000
-  eval_examples: 256
+  train_size: 50000
+  eval_size: 256
   cube_size: 3
   max_depth: 20
-  all_slices: true
+  outer_only: false
 
 masking:
   mlm_prob: 0.25
@@ -20,9 +20,10 @@ lora:
 
 # model.name + remaining keys are passed to AutoModelForCausalLM.from_pretrained
 model:
-  name: Qwen/Qwen3.5-4B
+  pretrained_model_name_or_path: Qwen/Qwen3.5-4B
   use_kernels: false
-  device_map: cuda:0  # pin to the RTX 3070; 'auto' may spill layers onto the integrated GPU  # transformers>=5.25 hub kernels import triton (linux-only); keep off on Windows
+  device_map: cuda:0
+  attn_implementation: sdpa
 
 # kwargs for trl.SFTConfig (names must match SFTConfig params exactly)
 training:

@@ -60,7 +60,6 @@ class TrainingConfig:
     logging_steps: int = 20
     save_strategy: str = "epoch"
     report_to: str = "trackio"
-    remove_unused_columns: bool = False
 
 
 @dataclass
@@ -91,7 +90,13 @@ class TrainConfig:
             )
 
     def sft_kwargs(self, run_name):
-        return {**asdict(self.training), "output_dir": self.out, "run_name": run_name, "seed": self.seed}
+        return {
+            **asdict(self.training),
+            "output_dir": self.out,
+            "run_name": run_name,
+            "seed": self.seed,
+            "remove_unused_columns": False,
+        }
 
     @classmethod
     def from_path(cls, path):

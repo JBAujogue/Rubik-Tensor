@@ -41,7 +41,6 @@ training:
   logging_steps: 20
   save_strategy: epoch
   report_to: trackio
-  remove_unused_columns: false  # keep sticker_spans/face_groups columns for the custom collator
 
 tracking:
   project: rubik-sft

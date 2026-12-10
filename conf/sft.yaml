@@ -7,7 +7,7 @@ data:
   eval_examples: 256
   cube_size: 3
   max_depth: 20
-  all_slices: false
+  all_slices: true
 
 masking:
   mlm_prob: 0.25

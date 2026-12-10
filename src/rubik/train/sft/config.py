@@ -10,7 +10,7 @@ class DataConfig:
     eval_examples: int = 256
     cube_size: int = 3
     max_depth: int = 20
-    all_slices: bool = False
+    all_slices: bool = True
 
 
 @dataclass
@@ -66,6 +66,13 @@ class TrainConfig:
     training: TrainingConfig = field(default_factory=TrainingConfig)
     tracking: TrackingConfig = field(default_factory=TrackingConfig)
     eval: EvalConfig = field(default_factory=EvalConfig)
+
+    def __post_init__(self):
+        if not self.data.all_slices and self.data.cube_size > 3:
+            raise ValueError(
+                f"all_slices=false with cube_size={self.data.cube_size} leaves inner facets unmoved; "
+                "set data.all_slices=true for cube_size > 3"
+            )
 
     @classmethod
     def from_path(cls, path):

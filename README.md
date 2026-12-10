@@ -85,6 +85,6 @@ Runs are stored locally under the `tracking.root` path from the config (default 
 ### Tasks
 
 ```bash
-python -m rubik.train sft --config-path conf/sft.yaml
-python -m rubik.train eval --config-path conf/sft.yaml
+python -m rubik.learning sft --config-path conf/sft.yaml
+python -m rubik.learning eval --config-path conf/sft.yaml
 ```

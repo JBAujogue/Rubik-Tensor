@@ -81,9 +81,9 @@ Runs are stored locally under the `tracking.root` path from the config (default 
 
 ### Summary of the tasks
 
-- State recovery as a masked language modeling objective
+State recovery as a masked language modeling objective
 
-    ```bash
-    python -m rubik.learning sft --config-path conf/sft.yaml
-    python -m rubik.learning eval --config-path conf/sft.yaml
-    ```
+```bash
+python -m rubik.learning sft --config-path conf/sft.yaml
+python -m rubik.learning eval --config-path conf/sft.yaml
+```

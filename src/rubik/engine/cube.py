@@ -156,11 +156,17 @@ class Cube:
             self._update_history(moves)
         return
 
-    def scramble(self, num_moves: int, seed: int = 0) -> None:
+    def scramble(self, num_moves: int, seed: int = 0, outer_only: bool = False) -> None:
         """
         Randomly shuffle each cube of the batch by the supplied number of steps, and reset history of moves.
         """
-        moves = sample_moves(num_moves=num_moves, cube_size=self.cube_size, batch_size=self.batch_size, seed=seed)
+        moves = sample_moves(
+            num_moves=num_moves,
+            cube_size=self.cube_size,
+            batch_size=self.batch_size,
+            seed=seed,
+            outer_only=outer_only,
+        )
         self.apply_moves(moves=moves, history="reset")
         return
 

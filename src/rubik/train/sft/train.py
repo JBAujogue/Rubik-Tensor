@@ -65,7 +65,7 @@ def run_sft(config):
     track_cfg = cfg.tracking
     seed = cfg.seed
 
-    tok = AutoTokenizer.from_pretrained(cfg.model_name)
+    tok = AutoTokenizer.from_pretrained(cfg.model.name)
     tok.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
     mask_id = tok.convert_tokens_to_ids("[MASK]")
 
@@ -101,11 +101,11 @@ def run_sft(config):
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        cfg.model_name,
+        cfg.model.name,
         quantization_config=bnb,
         device_map="auto",
         attn_implementation=attn_impl,
-        use_kernels=cfg.model.use_kernels,
+        **cfg.model.load_kwargs(),
     )
     model.resize_token_embeddings(len(tok))
 
@@ -120,7 +120,7 @@ def run_sft(config):
     os.environ.setdefault("TRACKIO_PROJECT", track_cfg.project)
     os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
     run_name = (
-        f"mask-state-{cfg.model_name.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
+        f"mask-state-{cfg.model.name.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
         f"-p{mask_cfg.mlm_prob}-{git_hash()}"
     )
     sft_kwargs = cfg.sft_kwargs(run_name)

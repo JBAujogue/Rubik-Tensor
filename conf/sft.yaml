@@ -1,4 +1,3 @@
-model_name: Qwen/Qwen3.5-4B
 out: ./cube-sft-out
 seed: 0
 
@@ -19,8 +18,9 @@ lora:
   lora_dropout: 0.05
   target_modules: [q_proj, k_proj, v_proj, o_proj]
 
-# kwargs for AutoModelForCausalLM.from_pretrained
+# model.name + remaining keys are passed to AutoModelForCausalLM.from_pretrained
 model:
+  name: Qwen/Qwen3.5-4B
   use_kernels: false  # transformers>=5.25 hub kernels import triton (linux-only); keep off on Windows
 
 # kwargs for trl.SFTConfig (names must match SFTConfig params exactly)

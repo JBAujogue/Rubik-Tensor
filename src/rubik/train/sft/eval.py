@@ -14,11 +14,11 @@ def run_eval(config):
     cfg = TrainConfig.from_path(config)
     ev = cfg.eval
     model_path = cfg.out
-    base = cfg.model_name
+    base = cfg.model.name
 
     tok = AutoTokenizer.from_pretrained(model_path)
     base_model = AutoModelForCausalLM.from_pretrained(
-        base, torch_dtype=torch.bfloat16, device_map="auto", use_kernels=cfg.model.use_kernels
+        base, torch_dtype=torch.bfloat16, device_map="auto", **cfg.model.load_kwargs()
     )
     model = PeftModel.from_pretrained(base_model, model_path)
     model.eval()

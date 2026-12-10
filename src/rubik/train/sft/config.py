@@ -29,7 +29,11 @@ class LoraConfig:
 
 @dataclass
 class ModelConfig:
+    name: str = "Qwen/Qwen3.5-4B"
     use_kernels: bool = False
+
+    def load_kwargs(self):
+        return {k: v for k, v in asdict(self).items() if k != "name"}
 
 
 @dataclass
@@ -68,7 +72,6 @@ class EvalConfig:
 
 @dataclass
 class TrainConfig:
-    model_name: str = "Qwen/Qwen3.5-4B"
     out: str = "./cube-sft-out"
     seed: int = 0
     data: DataConfig = field(default_factory=DataConfig)

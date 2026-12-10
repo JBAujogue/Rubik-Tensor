@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 import yaml
@@ -28,18 +28,7 @@ class LoraConfig:
 
 
 @dataclass
-class TrainingConfig:
-    epochs: float = 2.0
-    batch_size: int = 8
-    grad_accum: int = 4
-    learning_rate: float = 1.0e-4
-    lr_scheduler: str = "cosine"
-    warmup_steps: float = 0.03  # transformers v5: float in [0,1) is interpreted as a ratio
-    max_length: int = 512
-    packing: bool = False
-    length_column_name: str = "length"
-    logging_steps: int = 20
-    bf16: bool = True
+class ModelConfig:
     use_kernels: bool = False
 
 
@@ -47,6 +36,26 @@ class TrainingConfig:
 class TrackingConfig:
     project: str = "rubik-sft"
     root: str = "./trackio"
+
+
+@dataclass
+class TrainingConfig:
+    per_device_train_batch_size: int = 8
+    gradient_accumulation_steps: int = 4
+    activation_checkpointing: bool = True
+    optim: str = "paged_adamw_8bit"
+    learning_rate: float = 1.0e-4
+    lr_scheduler_type: str = "cosine"
+    warmup_steps: float = 0.03
+    max_length: int = 512
+    packing: bool = False
+    length_column_name: str = "length"
+    bf16: bool = True
+    use_liger_kernel: bool = True
+    num_train_epochs: float = 2.0
+    logging_steps: int = 20
+    save_strategy: str = "epoch"
+    report_to: str = "trackio"
 
 
 @dataclass
@@ -59,12 +68,13 @@ class EvalConfig:
 
 @dataclass
 class TrainConfig:
-    model: str = "Qwen/Qwen2.5-3B-Instruct"
+    model_name: str = "Qwen/Qwen3.5-4B"
     out: str = "./cube-sft-out"
     seed: int = 0
     data: DataConfig = field(default_factory=DataConfig)
     masking: MaskingConfig = field(default_factory=MaskingConfig)
     lora: LoraConfig = field(default_factory=LoraConfig)
+    model: ModelConfig = field(default_factory=ModelConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
     tracking: TrackingConfig = field(default_factory=TrackingConfig)
     eval: EvalConfig = field(default_factory=EvalConfig)
@@ -75,6 +85,9 @@ class TrainConfig:
                 f"all_slices=false with cube_size={self.data.cube_size} leaves inner facets unmoved; "
                 "set data.all_slices=true for cube_size > 3"
             )
+
+    def sft_kwargs(self, run_name):
+        return {**asdict(self.training), "output_dir": self.out, "run_name": run_name, "seed": self.seed}
 
     @classmethod
     def from_path(cls, path):

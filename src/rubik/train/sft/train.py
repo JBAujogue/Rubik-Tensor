@@ -1,4 +1,3 @@
-import importlib.util
 import inspect
 import os
 import subprocess
@@ -10,6 +9,7 @@ from peft import LoraConfig
 from trl import SFTTrainer, SFTConfig
 
 from rubik.train.sft.collator import CubeMaskingCollator
+
 from rubik.train.sft.config import TrainConfig
 from rubik.train.sft.data import generate_dataset
 
@@ -62,11 +62,10 @@ def run_sft(config):
     data_cfg = cfg.data
     mask_cfg = cfg.masking
     lora_cfg = cfg.lora
-    train_cfg = cfg.training
     track_cfg = cfg.tracking
     seed = cfg.seed
 
-    tok = AutoTokenizer.from_pretrained(cfg.model)
+    tok = AutoTokenizer.from_pretrained(cfg.model_name)
     tok.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
     mask_id = tok.convert_tokens_to_ids("[MASK]")
 
@@ -102,11 +101,11 @@ def run_sft(config):
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(
-        cfg.model,
+        cfg.model_name,
         quantization_config=bnb,
         device_map="auto",
         attn_implementation=attn_impl,
-        use_kernels=train_cfg.use_kernels,
+        use_kernels=cfg.model.use_kernels,
     )
     model.resize_token_embeddings(len(tok))
 
@@ -121,30 +120,10 @@ def run_sft(config):
     os.environ.setdefault("TRACKIO_PROJECT", track_cfg.project)
     os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
     run_name = (
-        f"mask-state-{cfg.model.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
+        f"mask-state-{cfg.model_name.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
         f"-p{mask_cfg.mlm_prob}-{git_hash()}"
     )
-    sft_kwargs = {
-        "output_dir": cfg.out,
-        "per_device_train_batch_size": train_cfg.batch_size,
-        "gradient_accumulation_steps": train_cfg.grad_accum,
-        "activation_checkpointing": True,
-        "optim": "paged_adamw_8bit",
-        "learning_rate": train_cfg.learning_rate,
-        "lr_scheduler_type": train_cfg.lr_scheduler,
-        "warmup_steps": train_cfg.warmup_steps,
-        "max_length": train_cfg.max_length,
-        "packing": train_cfg.packing,
-        "length_column_name": train_cfg.length_column_name,
-        "bf16": train_cfg.bf16,
-        "use_liger_kernel": importlib.util.find_spec("liger_kernel") is not None,
-        "num_train_epochs": train_cfg.epochs,
-        "logging_steps": train_cfg.logging_steps,
-        "save_strategy": "epoch",
-        "report_to": "trackio",
-        "run_name": run_name,
-        "seed": seed,
-    }
+    sft_kwargs = cfg.sft_kwargs(run_name)
     valid = set(inspect.signature(SFTConfig.__init__).parameters)
     unknown = sorted(set(sft_kwargs) - valid)
     if unknown:

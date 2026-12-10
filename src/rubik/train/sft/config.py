@@ -55,7 +55,7 @@ class TrainingConfig:
     packing: bool = False
     length_column_name: str = "length"
     bf16: bool = True
-    use_liger_kernel: bool = True
+    use_liger_kernel: bool = False  # liger-kernel is linux-only; set true on WSL/Linux
     num_train_epochs: float = 2.0
     logging_steps: int = 20
     save_strategy: str = "epoch"

@@ -36,7 +36,7 @@ training:
   packing: false
   length_column_name: length
   bf16: true
-  use_liger_kernel: true  # set false on Windows (liger-kernel is linux-only)
+  use_liger_kernel: false  # liger-kernel is linux-only; set true on WSL/Linux
   num_train_epochs: 2.0
   logging_steps: 20
   save_strategy: epoch

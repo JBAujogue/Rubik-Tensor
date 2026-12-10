@@ -31,7 +31,7 @@ class LoraConfig:
 class ModelConfig:
     name: str = "Qwen/Qwen3.5-4B"
     use_kernels: bool = False
-    device_map: str = "cuda:0"  # pin to the discrete GPU; 'auto' can spread layers onto the iGPU
+    device_map: str = "cuda:0"
 
     def load_kwargs(self):
         return {k: v for k, v in asdict(self).items() if k != "name"}
@@ -39,8 +39,8 @@ class ModelConfig:
 
 @dataclass
 class TrackingConfig:
-    project: str = "rubik-sft"
-    root: str = "./trackio"
+    project: str = "cube-sft-out"
+    root: str = "artifacts/trackio"
 
 
 @dataclass
@@ -75,7 +75,7 @@ class EvalConfig:
 
 @dataclass
 class TrainConfig:
-    out: str = "./cube-sft-out"
+    out: str = "artifacts/checkpoints/cube-sft-out"
     seed: int = 0
     data: DataConfig = field(default_factory=DataConfig)
     masking: MaskingConfig = field(default_factory=MaskingConfig)

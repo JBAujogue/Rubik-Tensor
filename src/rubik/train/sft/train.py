@@ -131,7 +131,7 @@ def run_sft(config):
         optim="paged_adamw_8bit",
         learning_rate=train_cfg.learning_rate,
         lr_scheduler_type=train_cfg.lr_scheduler,
-        warmup_ratio=train_cfg.warmup_ratio,
+        warmup_steps=train_cfg.warmup_steps,
         max_length=train_cfg.max_length,
         packing=False,
         group_by_length=True,

@@ -34,7 +34,7 @@ class TrainingConfig:
     grad_accum: int = 4
     learning_rate: float = 1.0e-4
     lr_scheduler: str = "cosine"
-    warmup_ratio: float = 0.03
+    warmup_steps: float = 0.03  # transformers v5: float in [0,1) is interpreted as a ratio
     max_length: int = 512
     logging_steps: int = 20
     bf16: bool = True

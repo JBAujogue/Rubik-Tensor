@@ -17,9 +17,7 @@ def run_eval(config):
     base = cfg.model.name
 
     tok = AutoTokenizer.from_pretrained(model_path)
-    base_model = AutoModelForCausalLM.from_pretrained(
-        base, torch_dtype=torch.bfloat16, device_map="auto", **cfg.model.load_kwargs()
-    )
+    base_model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=torch.bfloat16, **cfg.model.load_kwargs())
     model = PeftModel.from_pretrained(base_model, model_path)
     model.eval()
 

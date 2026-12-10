@@ -31,6 +31,7 @@ class LoraConfig:
 class ModelConfig:
     name: str = "Qwen/Qwen3.5-4B"
     use_kernels: bool = False
+    device_map: str = "cuda:0"  # pin to the discrete GPU; 'auto' can spread layers onto the iGPU
 
     def load_kwargs(self):
         return {k: v for k, v in asdict(self).items() if k != "name"}

@@ -57,22 +57,30 @@ class MaskedEvalCallback(TrainerCallback):
         model.eval()
         correct = 0
         total = 0
-        with torch.no_grad():
-            for i in range(0, len(self.eval_examples), self.batch_size):
-                batch = self.collator(self.eval_examples[i : i + self.batch_size])
-                logits = model(
-                    input_ids=batch["input_ids"].to(model.device),
-                    attention_mask=batch["attention_mask"].to(model.device),
-                ).logits
-                labels = batch["labels"].to(model.device)
-                pred = logits.argmax(-1)
-                mask = labels != -100
-                correct += (pred[mask] == labels[mask]).sum().item()
-                total += mask.sum().item()
+        captured = {}
+
+        def hook(module, inputs, output):
+            captured["hidden"] = inputs[0]
+
+        handle = model.get_output_embeddings().register_forward_hook(hook)
+        try:
+            with torch.inference_mode():
+                for i in range(0, len(self.eval_examples), self.batch_size):
+                    batch = self.collator(self.eval_examples[i : i + self.batch_size])
+                    input_ids = batch["input_ids"].to(model.device)
+                    attention_mask = batch["attention_mask"].to(model.device)
+                    labels = batch["labels"].to(model.device)
+                    captured.clear()
+                    model(input_ids=input_ids, attention_mask=attention_mask)
+                    hidden = captured["hidden"]
+                    mask = labels != -100
+                    logits = hidden[mask] @ model.get_output_embeddings().weight.T
+                    pred = logits.argmax(-1)
+                    correct += (pred == labels[mask]).sum().item()
+                    total += mask.sum().item()
+        finally:
+            handle.remove()
         model.train()
-        acc = correct / max(total, 1)
-        if self.trainer is not None:
-            self.trainer.log({"eval/masked_token_acc": acc})
 
 
 def run_sft(config):
@@ -122,7 +130,6 @@ def run_sft(config):
     model = AutoModelForCausalLM.from_pretrained(
         cfg.model.name,
         quantization_config=bnb,
-        device_map="auto",
         attn_implementation=attn_impl,
         **cfg.model.load_kwargs(),
     )

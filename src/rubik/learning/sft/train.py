@@ -95,7 +95,7 @@ def run_sft(config_path: str) -> None:
     os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
     run_name = (
         f"mask-state"
-        f"-{cfg.model.name.split('/')[-1]}"
+        f"-{cfg.model.pretrained_model_name_or_path.split('/')[-1]}"
         f"-n{data_cfg.train_size}"
         f"-d{data_cfg.max_depth}"
         f"-p{mask_cfg.mlm_prob}"
@@ -103,7 +103,7 @@ def run_sft(config_path: str) -> None:
     )
     # load tokenizer
     # TODO: add the mask token only if not present in tokenizer vocab
-    tokenizer = AutoTokenizer.from_pretrained(cfg.model.name)
+    tokenizer = AutoTokenizer.from_pretrained(cfg.model.pretrained_model_name_or_path)
     tokenizer.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
     mask_id = tokenizer.convert_tokens_to_ids("[MASK]")
 

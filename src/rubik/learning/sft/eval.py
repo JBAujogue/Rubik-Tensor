@@ -6,9 +6,9 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 from peft import PeftModel
 
 from rubik.engine import Cube
-from rubik.train.sft.data import make_example
-from rubik.train.sft.config import TrainConfig
-from rubik.train.sft.collator import CubeMaskingCollator
+from rubik.learning.sft.data import make_example
+from rubik.learning.sft.config import TrainConfig
+from rubik.learning.sft.collator import CubeMaskingCollator
 
 
 def run_eval(config_path: str) -> None:

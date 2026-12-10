@@ -7,9 +7,9 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
 from peft import LoraConfig
 from trl import SFTTrainer, SFTConfig
 
-from rubik.train.sft.collator import CubeMaskingCollator
-from rubik.train.sft.config import TrainConfig
-from rubik.train.sft.data import generate_dataset
+from rubik.learning.sft.collator import CubeMaskingCollator
+from rubik.learning.sft.config import TrainConfig
+from rubik.learning.sft.data import generate_dataset
 
 
 class MaskedEvalCallback(TrainerCallback):

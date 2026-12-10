@@ -4,10 +4,12 @@ from datasets import Dataset
 
 from rubik.engine import Cube
 
+# TODO: let the labels be the keys of a dict cube.to_grids(index)
 FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
 TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
+# TODO: make a more systematic cube -> grids -> str -> tokens
 def make_example(tokenizer, grids) -> dict[str, Any]:
     ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
     sticker_spans = []

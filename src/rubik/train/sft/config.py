@@ -65,6 +65,7 @@ class TrainingConfig:
 @dataclass
 class EvalConfig:
     n: int = 200
+    eval_steps: int = 200
     max_depth: int = 20
     mlm_prob: float = 0.25
     seed: int = 123

@@ -27,7 +27,7 @@ train = [
     "bitsandbytes>=0.45",
     "accelerate>=1.6",
     "datasets>=3.5",
-    "liger-kernel>=0.5",
+    "liger-kernel>=0.5; sys_platform == 'linux'",  # pulls triton, linux-only
     # optional, enables flash-attention-2 in train.py (wheels: https://github.com/Dao-AILab/flash-attention/releases):
     # "flash-attn>=2.7",
 ]

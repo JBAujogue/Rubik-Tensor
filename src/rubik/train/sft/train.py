@@ -1,3 +1,4 @@
+import importlib.util
 import os
 import subprocess
 from pathlib import Path
@@ -134,7 +135,7 @@ def run_sft(config):
         packing=False,
         group_by_length=True,
         bf16=train_cfg.bf16,
-        use_liger_kernel=True,
+        use_liger_kernel=importlib.util.find_spec("liger_kernel") is not None,
         num_train_epochs=train_cfg.epochs,
         logging_steps=train_cfg.logging_steps,
         save_strategy="epoch",

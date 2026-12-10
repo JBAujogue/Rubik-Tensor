@@ -32,13 +32,13 @@ where `<extra>` should be one of the following:
 
 ## Engine usage
 
-### Launch the web interface
+Launch a web interface displaying a cube generator and scrambler with
 
 ```shell
 python -m rubik.interface
 ```
 
-### Use the python API
+Use the python API with the code snippet
 
 ```python
 from rubik.cube import Cube
@@ -67,10 +67,7 @@ cube.scramble(num_moves=1000, seed=0)
 cube('X2 X1i Y1i Z1i Y0 Z0i X2 X1i Y1i Z1i Y0 Z0i')
 ```
 
-Multitask SFT pipeline for training an LLM on Rubik's cube state recovery
-(masked-token objective), built on the repo's tensor engine (`src/rubik`).
-
-## Trainer usage
+## Training usage
 
 ### Experiment tracking
 
@@ -82,9 +79,11 @@ TRACKIO_ROOT=./trackio trackio ui --project rubik-sft
 
 Runs are stored locally under the `tracking.root` path from the config (default `./trackio/`).
 
-### Tasks
+### Summary of the tasks
 
-```bash
-python -m rubik.learning sft --config-path conf/sft.yaml
-python -m rubik.learning eval --config-path conf/sft.yaml
-```
+- State recovery as a masked language modeling objective
+
+    ```bash
+    python -m rubik.learning sft --config-path conf/sft.yaml
+    python -m rubik.learning eval --config-path conf/sft.yaml
+    ```

@@ -27,6 +27,8 @@ training:
   lr_scheduler: cosine
   warmup_steps: 0.03  # float in [0,1) = ratio of total steps (transformers v5)
   max_length: 512
+  packing: false
+  length_column_name: length
   logging_steps: 20
   bf16: true
   use_kernels: false  # transformers>=5.25 hub kernels import triton (linux-only); keep off on Windows

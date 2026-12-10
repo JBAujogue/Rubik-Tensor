@@ -25,6 +25,7 @@ def make_example(tokenizer, grids):
         ids.append(tokenizer.eos_token_id)
     return {
         "input_ids": ids,
+        "length": len(ids),
         "sticker_spans": sticker_spans,
         "face_groups": face_groups,
     }

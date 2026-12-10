@@ -36,6 +36,8 @@ class TrainingConfig:
     lr_scheduler: str = "cosine"
     warmup_steps: float = 0.03  # transformers v5: float in [0,1) is interpreted as a ratio
     max_length: int = 512
+    packing: bool = False
+    length_column_name: str = "length"
     logging_steps: int = 20
     bf16: bool = True
     use_kernels: bool = False

@@ -1,4 +1,5 @@
 import importlib.util
+import inspect
 import os
 import subprocess
 from pathlib import Path
@@ -123,27 +124,36 @@ def run_sft(config):
         f"mask-state-{cfg.model.split('/')[-1]}-n{data_cfg.examples}-d{data_cfg.max_depth}"
         f"-p{mask_cfg.mlm_prob}-{git_hash()}"
     )
-    sft_cfg = SFTConfig(
-        output_dir=cfg.out,
-        per_device_train_batch_size=train_cfg.batch_size,
-        gradient_accumulation_steps=train_cfg.grad_accum,
-        activation_checkpointing=True,
-        optim="paged_adamw_8bit",
-        learning_rate=train_cfg.learning_rate,
-        lr_scheduler_type=train_cfg.lr_scheduler,
-        warmup_steps=train_cfg.warmup_steps,
-        max_length=train_cfg.max_length,
-        packing=False,
-        group_by_length=True,
-        bf16=train_cfg.bf16,
-        use_liger_kernel=importlib.util.find_spec("liger_kernel") is not None,
-        num_train_epochs=train_cfg.epochs,
-        logging_steps=train_cfg.logging_steps,
-        save_strategy="epoch",
-        report_to="trackio",
-        run_name=run_name,
-        seed=seed,
-    )
+    sft_kwargs = {
+        "output_dir": cfg.out,
+        "per_device_train_batch_size": train_cfg.batch_size,
+        "gradient_accumulation_steps": train_cfg.grad_accum,
+        "activation_checkpointing": True,
+        "optim": "paged_adamw_8bit",
+        "learning_rate": train_cfg.learning_rate,
+        "lr_scheduler_type": train_cfg.lr_scheduler,
+        "warmup_steps": train_cfg.warmup_steps,
+        "max_length": train_cfg.max_length,
+        "packing": train_cfg.packing,
+        "length_column_name": train_cfg.length_column_name,
+        "bf16": train_cfg.bf16,
+        "use_liger_kernel": importlib.util.find_spec("liger_kernel") is not None,
+        "num_train_epochs": train_cfg.epochs,
+        "logging_steps": train_cfg.logging_steps,
+        "save_strategy": "epoch",
+        "report_to": "trackio",
+        "run_name": run_name,
+        "seed": seed,
+    }
+    valid = set(inspect.signature(SFTConfig.__init__).parameters)
+    unknown = sorted(set(sft_kwargs) - valid)
+    if unknown:
+        from importlib.metadata import version
+
+        raise TypeError(
+            f"SFTConfig got unknown kwargs (trl {version('trl')}, transformers {version('transformers')}): {unknown}"
+        )
+    sft_cfg = SFTConfig(**sft_kwargs)
 
     collator = CubeMaskingCollator(
         mask_token_id=mask_id,

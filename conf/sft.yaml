@@ -49,6 +49,7 @@ tracking:
 eval:
   n: 200
   eval_steps: 200
+  eval_at_step_zero: false  # set true to also log masked-token acc before training starts
   max_depth: 20
   mlm_prob: 0.25
   seed: 123

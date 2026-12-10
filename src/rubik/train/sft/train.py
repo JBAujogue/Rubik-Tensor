@@ -23,7 +23,15 @@ def git_hash():
 
 class MaskedEvalCallback(TrainerCallback):
     def __init__(
-        self, eval_examples, mask_token_id, pad_token_id, mlm_prob, face_mask_prob=0.0, batch_size=32, eval_steps=200
+        self,
+        eval_examples,
+        mask_token_id,
+        pad_token_id,
+        mlm_prob,
+        face_mask_prob=0.0,
+        batch_size=32,
+        eval_steps=200,
+        eval_at_step_zero=False,
     ):
         self.eval_examples = eval_examples
         self.collator = CubeMaskingCollator(
@@ -35,10 +43,11 @@ class MaskedEvalCallback(TrainerCallback):
         )
         self.batch_size = batch_size
         self.eval_steps = eval_steps
+        self.eval_at_step_zero = eval_at_step_zero
         self.trainer = None
 
     def on_step_end(self, args, state, control, model=None, **kwargs):
-        if state.global_step > 0 and state.global_step % self.eval_steps == 0:
+        if state.global_step % self.eval_steps == 0 and (state.global_step > 0 or self.eval_at_step_zero):
             self._run_eval(model)
 
     def on_epoch_end(self, args, state, control, model=None, **kwargs):
@@ -167,6 +176,7 @@ def run_sft(config):
         mlm_prob=mask_cfg.mlm_prob,
         face_mask_prob=mask_cfg.face_mask_prob,
         eval_steps=cfg.eval.eval_steps,
+        eval_at_step_zero=cfg.eval.eval_at_step_zero,
     )
     eval_cb.trainer = trainer
     trainer.add_callback(eval_cb)

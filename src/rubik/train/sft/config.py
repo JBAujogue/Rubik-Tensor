@@ -66,6 +66,7 @@ class TrainingConfig:
 class EvalConfig:
     n: int = 200
     eval_steps: int = 200
+    eval_at_step_zero: bool = False
     max_depth: int = 20
     mlm_prob: float = 0.25
     seed: int = 123

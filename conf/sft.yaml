@@ -1,15 +1,15 @@
-out: artifacts/checkpoints/cube-sft-out
+out: artifacts/checkpoints/debug-20261210
 seed: 0
 
 data:
-  train_size: 50000
+  train_size: 500
   eval_size: 256
   cube_size: 3
   max_depth: 20
   outer_only: false
 
 masking:
-  mlm_prob: 0.25
+  mlm_prob: 0.15
   face_mask_prob: 0.05
 
 lora:
@@ -28,7 +28,7 @@ model:
 # kwargs for trl.SFTConfig (names must match SFTConfig params exactly)
 training:
   per_device_train_batch_size: 24
-  gradient_accumulation_steps: 2
+  gradient_accumulation_steps: 1
   activation_checkpointing: true
   optim: paged_adamw_8bit
   learning_rate: 1.0e-4
@@ -49,8 +49,8 @@ tracking:
   root: ./trackio
 
 eval:
-  n: 200
-  eval_steps: 100
+  n: 20
+  eval_steps: 2
   eval_at_step_zero: false  # set true to also log masked-token acc before training starts
   max_depth: 20
   mlm_prob: 0.25

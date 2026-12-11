@@ -21,7 +21,9 @@ def run_sft(config_path: str) -> None:
     lora_cfg = cfg.lora
     track_cfg = cfg.tracking
     seed = cfg.seed
-    # TODO: assert that cfg.out is non-existent or an empty folder
+    out_path = Path(cfg.out)
+    if out_path.exists() and any(out_path.iterdir()):
+        raise FileExistsError(f"output directory '{cfg.out}' already exists and is not empty; refusing to overwrite")
 
     # set run name and tracking
     run_name = generate_run_name(task="mask-state", config=cfg)
@@ -29,9 +31,9 @@ def run_sft(config_path: str) -> None:
     os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
 
     # load tokenizer
-    # TODO: add the mask token only if not present in tokenizer vocab
     tokenizer = AutoTokenizer.from_pretrained(cfg.model.pretrained_model_name_or_path)
-    tokenizer.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
+    if "[MASK]" not in tokenizer.get_vocab():
+        tokenizer.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
     mask_id = tokenizer.convert_tokens_to_ids("[MASK]")
 
     # load model

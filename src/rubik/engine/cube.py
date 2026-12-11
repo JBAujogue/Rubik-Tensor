@@ -47,7 +47,7 @@ class Cube:
         # static
         self.cube_size = cube_size
         self.batch_size = batch_size
-        self.colors = list("ULCRBD")
+        self.colors = list("ULFRBD")
 
         # dynamic
         self.coord = torch.stack([c.indices() for c in sparse_cubes])  # (B, 4, F)
@@ -88,6 +88,7 @@ class Cube:
         self.state = torch.gather(self.state, -1, perm)
         return
 
+    # TODO: use to_grids() here
     def _stringify(self, index: int = 0) -> str:
         """
         Compute a string representation of the facelets of a cube.

@@ -50,9 +50,9 @@ print(cube)
 #     UUU        
 #     UUU
 #     UUU
-# LLL CCC RRR BBB
-# LLL CCC RRR BBB
-# LLL CCC RRR BBB
+# LLL FFF RRR BBB
+# LLL FFF RRR BBB
+# LLL FFF RRR BBB
 #     DDD
 #     DDD
 #     DDD

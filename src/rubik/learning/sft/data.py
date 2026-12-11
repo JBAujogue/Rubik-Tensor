@@ -10,7 +10,7 @@ FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
 TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
-# TODO: make a more systematic cube -> grids -> str -> tokens
+# TODO: make a more systematic cube --> grids --[template]--> str --[tokenize]--> tokens
 def make_example(tokenizer, grids) -> dict[str, Any]:
     ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
     sticker_spans = []

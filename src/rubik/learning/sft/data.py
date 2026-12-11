@@ -8,23 +8,42 @@ from rubik.engine import Cube
 TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
-# TODO: make a more systematic cube --> grids --[template]--> str --[tokenize]--> tokens
-def make_example(tokenizer, grids: dict[str, list[list[str]]]) -> dict[str, Any]:
-    ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
-    sticker_spans = []
-    face_groups = []
+def grids_to_text(grids: dict[str, list[list[str]]]) -> tuple[str, list[tuple[int, int]], list[list[tuple[int, int]]]]:
+    """Render face grids to text (cube -> grids -> str).
+
+    Returns the text, the character span of each sticker, and the character spans
+    grouped per face.
+    """
+    text = TASK_PREFIX
+    sticker_spans: list[tuple[int, int]] = []
+    face_groups: list[list[tuple[int, int]]] = []
     for face, grid in grids.items():
-        ids += tokenizer.encode(face + ":\n", add_special_tokens=False)
-        group = []
+        text += f"{face}:\n"
+        group: list[tuple[int, int]] = []
         for row in grid:
             for ch in row:
-                piece_ids = tokenizer.encode(" " + ch, add_special_tokens=False)
-                start = len(ids)
-                ids += piece_ids
-                group.append((start, len(ids)))
-            ids += tokenizer.encode("\n", add_special_tokens=False)
+                start = len(text)
+                text += " " + ch
+                group.append((start, len(text)))
+                sticker_spans.append((start, len(text)))
+            text += "\n"
         face_groups.append(group)
-        sticker_spans.extend(group)
+    return text, sticker_spans, face_groups
+
+
+def make_example(tokenizer, grids: dict[str, list[list[str]]]) -> dict[str, Any]:
+    """Full pipeline: cube grids -> template text -> tokens with spans."""
+    text, char_spans, char_groups = grids_to_text(grids)
+    enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids: list[int] = enc["input_ids"]
+    offsets: list[tuple[int, int]] = enc["offset_mapping"]
+
+    def to_token_span(cs: int, ce: int) -> tuple[int, int]:
+        toks = [i for i, (a, b) in enumerate(offsets) if a < ce and b > cs]
+        return (toks[0], toks[-1] + 1)
+
+    sticker_spans = [to_token_span(cs, ce) for cs, ce in char_spans]
+    face_groups = [[to_token_span(cs, ce) for cs, ce in group] for group in char_groups]
     if tokenizer.eos_token_id is not None:
         ids.append(tokenizer.eos_token_id)
     return {

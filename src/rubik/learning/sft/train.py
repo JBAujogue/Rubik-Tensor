@@ -24,16 +24,10 @@ def run_sft(config_path: str) -> None:
     # TODO: assert that cfg.out is non-existent or an empty folder
 
     # set run name and tracking
+    run_name = generate_run_name(task="mask-state", config=cfg)
     os.environ.setdefault("TRACKIO_PROJECT", track_cfg.project)
     os.environ.setdefault("TRACKIO_ROOT", str(Path(track_cfg.root).resolve()))
-    run_name = (
-        f"mask-state"
-        f"-{cfg.model.pretrained_model_name_or_path.split('/')[-1]}"
-        f"-n{data_cfg.train_size}"
-        f"-d{data_cfg.max_depth}"
-        f"-p{mask_cfg.mlm_prob}"
-        f"-{git_hash()}"
-    )
+
     # load tokenizer
     # TODO: add the mask token only if not present in tokenizer vocab
     tokenizer = AutoTokenizer.from_pretrained(cfg.model.pretrained_model_name_or_path)
@@ -101,6 +95,17 @@ def run_sft(config_path: str) -> None:
     trainer.save_model(cfg.out)
     tokenizer.save_pretrained(cfg.out)
     return
+
+
+def generate_run_name(task: str, config: TrainConfig) -> str:
+    return (
+        f"{task}"
+        f"-{config.model.pretrained_model_name_or_path.split('/')[-1]}"
+        f"-n{config.data.train_size}"
+        f"-d{config.data.max_depth}"
+        f"-p{config.masking.mlm_prob}"
+        f"-{git_hash()}"
+    )
 
 
 def git_hash():

@@ -1,7 +1,8 @@
 import pytest
 from tests.unit.helpers import solved_grids
 
-from rubik.learning.sft.data import FACE_LABELS, generate_dataset, make_example
+from rubik.engine import FACE_LABELS
+from rubik.learning.sft.data import generate_dataset, make_example
 
 
 @pytest.mark.parametrize("cube_size", [2, 3, 4])

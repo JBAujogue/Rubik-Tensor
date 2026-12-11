@@ -140,3 +140,23 @@ class TestCube:
         repr = str(cube)
         lens = {len(line) for line in repr.split("\n")}
         assert len(lens) == 1, f"'stringify' lines have variable length: {lens}"
+
+
+class TestToGrids:
+    @pytest.mark.parametrize("cube_size", [2, 3, 4])
+    def test_solved_cube_grids_are_label_keyed(self, cube_size: int):
+        from rubik.engine import FACE_LABELS
+
+        grids = Cube(cube_size=cube_size, batch_size=1).to_grids(0)
+        assert list(grids.keys()) == FACE_LABELS
+        for label, grid in grids.items():
+            assert len(grid) == cube_size and all(len(row) == cube_size for row in grid)
+            assert all(ch == label for row in grid for ch in row)
+
+    @pytest.mark.parametrize("cube_size", [2, 3])
+    def test_scramble_preserves_sticker_multiset(self, cube_size: int):
+        cube = Cube(cube_size=cube_size, batch_size=1)
+        cube.scramble(num_moves=10, seed=0)
+        grids = cube.to_grids(0)
+        flat = [ch for grid in grids.values() for row in grid for ch in row]
+        assert sorted(flat) == sorted([label for label in grids for _ in range(cube_size**2)])

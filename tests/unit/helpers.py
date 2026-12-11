@@ -4,8 +4,7 @@ import yaml
 from tokenizers import Tokenizer, models, pre_tokenizers
 from transformers import PreTrainedTokenizerFast
 
-from rubik.engine import Cube
-from rubik.learning.sft.data import FACE_LABELS
+from rubik.engine import FACE_LABELS, Cube
 
 STICKER_CHARS = list("URFDLB")
 
@@ -21,8 +20,8 @@ def build_tiny_tokenizer() -> PreTrainedTokenizerFast:
 
 
 def solved_grids(cube_size: int) -> list[list[list[str]]]:
-    """Grids of a solved cube: face f filled with the f-th letter of FACE_LABELS."""
-    return [[[FACE_LABELS[f]] * cube_size for _ in range(cube_size)] for f in range(6)]
+    """Grids of a solved cube: each face filled with its own label letter."""
+    return {label: [[label] * cube_size for _ in range(cube_size)] for label in FACE_LABELS}
 
 
 def solved_cube(cube_size: int) -> Cube:

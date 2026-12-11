@@ -10,6 +10,8 @@ from rubik.engine.action import (
 )
 from rubik.engine.state import build_cube_tensor
 
+FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
+
 
 class Cube:
     """
@@ -111,12 +113,11 @@ class Cube:
         l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
         return "\n".join([l1, l2, l3])
 
-    def to_grids(self, index: int = 0) -> list[list[list[str]]]:
+    def to_grids(self, index: int = 0) -> dict[str, list[list[str]]]:
         """
-        Return the six faces of a cube in the batch as grids of color letters.
-
-        Faces are returned in the order [U, R, F, D, L, B], each as a list of
-        cube_size rows of cube_size single-letter color strings.
+        Return the six faces of a cube in the batch as grids of color letters,
+        keyed by face label (U, R, F, D, L, B), each a list of cube_size rows of
+        cube_size single-letter color strings.
         """
         size = (6, self.cube_size, self.cube_size, self.cube_size)
         batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
@@ -132,7 +133,10 @@ class Cube:
             batch[4, :, 0, :].transpose(0, 1).flip(0),
         ]
         palette = {1: "U", 2: "L", 3: "F", 4: "R", 5: "B", 6: "D"}
-        return [[[palette[i] for i in row] for row in face.tolist()] for face in face_indices]
+        return {
+            label: [[palette[i] for i in row] for row in face.tolist()]
+            for label, face in zip(FACE_LABELS, face_indices, strict=False)
+        }
 
     def to(self, device: str | torch.device) -> Self:
         """

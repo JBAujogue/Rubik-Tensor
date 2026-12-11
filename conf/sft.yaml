@@ -22,6 +22,7 @@ lora:
 model:
   pretrained_model_name_or_path: Qwen/Qwen3.5-4B
   use_kernels: false
+  dtype: bfloat16
   device_map: cuda:0
   attn_implementation: sdpa
 

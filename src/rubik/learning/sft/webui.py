@@ -35,7 +35,7 @@ def predict_masked(model, tokenizer, text: str, mask_id: int) -> dict[int, str]:
 def load_model_and_tokenizer(config_path: str):
     cfg = TrainConfig.from_path(config_path)
     tok = AutoTokenizer.from_pretrained(cfg.out)
-    base = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict(), dtype=torch.bfloat16)
+    base = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict())
     base.resize_token_embeddings(len(tok))
     model = PeftModel.from_pretrained(base, cfg.out)
     model.eval()

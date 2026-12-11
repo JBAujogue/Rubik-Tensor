@@ -17,7 +17,7 @@ def run_eval(config_path: str) -> None:
     model_path = cfg.out
 
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    base_model = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict(), dtype=torch.bfloat16)
+    base_model = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict())
     base_model.resize_token_embeddings(len(tokenizer))
     model = PeftModel.from_pretrained(base_model, model_path)
     model.eval()

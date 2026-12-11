@@ -37,6 +37,7 @@ class LoraConfig(BaseConfig):
 @dataclass
 class ModelConfig(BaseConfig):
     pretrained_model_name_or_path: str = "Qwen/Qwen3.5-4B"
+    dtype: str = "bfloat16"  # load dtype for non-quantized modules (lm_head, embeddings, norms)
     use_kernels: bool = False
     device_map: str = "cuda:0"
     attn_implementation: str = "sdpa"

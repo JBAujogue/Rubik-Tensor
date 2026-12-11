@@ -3,9 +3,9 @@ from typing import Literal, Self
 import torch
 
 from rubik.engine.action import (
-    build_permutation_table,
     build_move_indices_from_coordinates,
     build_moves_from_expr,
+    build_permutation_table,
     sample_moves,
 )
 from rubik.engine.state import build_cube_tensor

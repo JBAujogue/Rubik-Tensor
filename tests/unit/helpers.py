@@ -1,8 +1,8 @@
 from pathlib import Path
-from tokenizers import Tokenizer, models, pre_tokenizers
-from transformers import PreTrainedTokenizerFast
 
 import yaml
+from tokenizers import Tokenizer, models, pre_tokenizers
+from transformers import PreTrainedTokenizerFast
 
 from rubik.engine import Cube
 from rubik.learning.sft.data import FACE_LABELS

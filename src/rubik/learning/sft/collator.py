@@ -1,6 +1,8 @@
 import random
+from collections.abc import Sequence
+from typing import Any
+
 import torch
-from typing import Any, Sequence
 
 
 class CubeMaskingCollator:
@@ -47,7 +49,7 @@ class CubeMaskingCollator:
         labels = torch.full((len(batch_ids), L), -100, dtype=torch.long)
         attn = torch.zeros((len(batch_ids), L), dtype=torch.long)
 
-        for i, (x, y) in enumerate(zip(batch_ids, batch_labels)):
+        for i, (x, y) in enumerate(zip(batch_ids, batch_labels, strict=False)):
             input_ids[i, : len(x)] = torch.tensor(x)
             labels[i, : len(y)] = torch.tensor(y)
             attn[i, : len(x)] = 1

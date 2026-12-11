@@ -1,5 +1,6 @@
 import random
 from typing import Any
+
 from datasets import Dataset
 
 from rubik.engine import Cube
@@ -14,7 +15,7 @@ def make_example(tokenizer, grids) -> dict[str, Any]:
     ids = tokenizer.encode(TASK_PREFIX, add_special_tokens=False)
     sticker_spans = []
     face_groups = []
-    for face, grid in zip(FACE_LABELS, grids):
+    for face, grid in zip(FACE_LABELS, grids, strict=False):
         ids += tokenizer.encode(face + ":\n", add_special_tokens=False)
         group = []
         for row in grid:

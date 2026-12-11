@@ -1,6 +1,5 @@
 import pytest
 import yaml
-
 from tests.unit.helpers import build_tiny_tokenizer, example_config_dict, solved_cube
 
 

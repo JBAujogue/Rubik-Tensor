@@ -1,5 +1,4 @@
 import gradio as gr
-
 from plotly import graph_objects as go
 
 from rubik.engine import Cube

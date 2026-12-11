@@ -1,7 +1,7 @@
 import pytest
+from tests.unit.helpers import example_config_dict, write_config
 
 from rubik.learning.sft.config import DataConfig, TrainConfig
-from tests.unit.helpers import example_config_dict, write_config
 
 
 def test_from_path_loads_sections(config_file):

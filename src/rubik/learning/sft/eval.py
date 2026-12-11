@@ -1,14 +1,14 @@
 import random
-from loguru import logger
 
 import torch
-from transformers import AutoTokenizer, AutoModelForCausalLM
+from loguru import logger
 from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from rubik.engine import Cube
-from rubik.learning.sft.data import make_example
-from rubik.learning.sft.config import TrainConfig
 from rubik.learning.sft.collator import CubeMaskingCollator
+from rubik.learning.sft.config import TrainConfig
+from rubik.learning.sft.data import make_example
 
 
 def run_eval(config_path: str) -> None:

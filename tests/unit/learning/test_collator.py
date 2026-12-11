@@ -1,9 +1,9 @@
 import pytest
 import torch
+from tests.unit.helpers import solved_grids
 
 from rubik.learning.sft.collator import CubeMaskingCollator
 from rubik.learning.sft.data import make_example
-from tests.unit.helpers import solved_grids
 
 
 def collate_one(tiny_tokenizer, mask_token_id, cube_size=3, **kwargs):
@@ -16,7 +16,7 @@ def test_all_stickers_masked_when_mlm_prob_1(tiny_tokenizer, mask_token_id):
     batch, ex = collate_one(tiny_tokenizer, mask_token_id, mlm_prob=1.0, face_mask_prob=0.0, seed=0)
     labels = batch["labels"][0]
     ids = batch["input_ids"][0]
-    for s, e in ex["sticker_spans"]:
+    for s, _ in ex["sticker_spans"]:
         assert labels[s] == ex["input_ids"][s]
         assert ids[s] == mask_token_id
     non_sticker = [i for i in range(len(labels)) if all(not (s <= i < e) for s, e in ex["sticker_spans"])]

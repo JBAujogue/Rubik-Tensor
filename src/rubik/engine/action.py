@@ -4,8 +4,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from rubik.engine.state import build_permutation_matrix, build_cube_tensor
-
+from rubik.engine.state import build_cube_tensor, build_permutation_matrix
 
 POS_ROTATIONS = torch.stack(
     [

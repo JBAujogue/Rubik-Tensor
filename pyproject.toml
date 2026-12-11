@@ -80,3 +80,4 @@ line-length = 120
 
 [tool.pytest.ini_options]
 addopts = "--cov src"
+pythonpath = [".", "src"]

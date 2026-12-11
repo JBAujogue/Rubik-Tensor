@@ -30,6 +30,7 @@ class CubeVisualizer:
             3: "green",
             4: "orange",
             5: "yellow",
+            6: "black",  # masking color (engine state value 7, display-only)
         }
 
     @staticmethod

@@ -9,7 +9,7 @@ from rubik.learning.sft.config import TrainConfig
 from rubik.learning.sft.data import masked_grids_to_text
 
 LETTER_TO_COLOR = {"U": 1, "L": 2, "F": 3, "R": 4, "B": 5, "D": 6}
-WHITE = 0
+WHITE = 1  # engine state value for the white (U) facelet; plot.py maps state-1 into its color table
 
 
 def predict_masked(model, tokenizer, text: str, mask_id: int) -> dict[int, str]:

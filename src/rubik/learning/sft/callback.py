@@ -62,7 +62,7 @@ class MaskedEvalCallback(TrainerCallback):
                     labels = batch["labels"].to(model.device)
                     hidden = model(input_ids=input_ids, attention_mask=attention_mask).logits
                     mask = labels != -100
-                    logits = hidden[mask] @ lm_head.weight.T
+                    logits = hidden[mask].to(lm_head.weight.dtype) @ lm_head.weight.T
                     pred = logits.argmax(-1)
                     correct += (pred == labels[mask]).sum().item()
                     total += mask.sum().item()

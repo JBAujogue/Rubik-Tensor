@@ -25,7 +25,8 @@ def predict_masked(model, tokenizer, text: str, mask_id: int) -> dict[int, str]:
             model(input_ids=ids.to(model.device), attention_mask=enc["attention_mask"].to(model.device))
     finally:
         handle.remove()
-    logits = captured["h"][0, mask_positions] @ model.get_output_embeddings().weight.T
+    weight = model.get_output_embeddings().weight
+    logits = captured["h"][0, mask_positions].to(weight.dtype) @ weight.T
     pred_ids = logits.argmax(-1).tolist()
     id_to_letter = {v: k for k, v in LETTER_TO_COLOR.items()}
     return {rank: id_to_letter.get(pid, "U") for rank, pid in enumerate(pred_ids)}

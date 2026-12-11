@@ -50,6 +50,7 @@ tracking:
 
 eval:
   n: 20
+  batch_size: 8
   eval_steps: 2
   eval_at_step_zero: false  # set true to also log masked-token acc before training starts
   max_depth: 20

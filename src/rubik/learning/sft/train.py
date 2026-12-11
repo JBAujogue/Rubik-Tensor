@@ -89,6 +89,7 @@ def run_sft(config_path: str) -> None:
         face_mask_prob=mask_cfg.face_mask_prob,
         eval_steps=cfg.eval.eval_steps,
         eval_at_step_zero=cfg.eval.eval_at_step_zero,
+        batch_size=cfg.eval.batch_size,
     )
     callback.trainer = trainer
     trainer.add_callback(callback)

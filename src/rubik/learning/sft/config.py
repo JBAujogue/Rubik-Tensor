@@ -71,6 +71,7 @@ class TrainingConfig(BaseConfig):
 @dataclass
 class EvalConfig(BaseConfig):
     n: int = 200
+    batch_size: int = 8
     eval_steps: int = 200
     eval_at_step_zero: bool = False
     max_depth: int = 20

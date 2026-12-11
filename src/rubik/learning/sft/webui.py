@@ -8,7 +8,7 @@ from rubik.interface.plot import CubeVisualizer
 from rubik.learning.sft.config import TrainConfig
 from rubik.learning.sft.data import masked_grids_to_text
 
-FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
+FACE_LABELS = list("ULFRBD")  # same order as Cube.colors / to_grids keys
 LETTER_TO_COLOR = {"U": 1, "L": 2, "F": 3, "R": 4, "B": 5, "D": 6}
 MASK_STATE = 7  # display-only state value; plot.py maps state-1=6 to black
 

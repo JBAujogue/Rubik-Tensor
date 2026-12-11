@@ -8,19 +8,20 @@ from rubik.engine import Cube
 TASK_PREFIX = "Task: recover the masked stickers of the rubik cube NxNxN of a 3d space (X, Y, Z).\n"
 
 
-def masked_grids_to_text(grids: dict[str, list[list[str]]], masked: set[int]) -> str:
-    """
-    Render grids to prompt text, replacing masked sticker letters by [MASK].
-    """
-    text = TASK_PREFIX
+def masked_grids_to_text(grids: dict[tuple[str, str, int], list[list[str]]], masked: set[int]) -> str:
+    """Render grids to prompt text, replacing masked sticker letters by [MASK]."""
+    masked_grids = {}
     k = 0
-    for face, grid in grids.items():
-        text += f"{face}:\n"
+    for key, grid in grids.items():
+        rows = []
         for row in grid:
+            new_row = []
             for ch in row:
-                text += " [MASK]" if k in masked else f" {ch}"
+                new_row.append("[MASK]" if k in masked else ch)
                 k += 1
-            text += "\n"
+            rows.append(new_row)
+        masked_grids[key] = rows
+    text, _, _ = grids_to_text(masked_grids)
     return text
 
 

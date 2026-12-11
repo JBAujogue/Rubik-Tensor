@@ -44,12 +44,11 @@ class MaskedEvalCallback(TrainerCallback):
         model.eval()
         correct = 0
         total = 0
-        captured = {}
-
-        def hook(module, inputs, output):
-            captured["hidden"] = inputs[0]
-
-        handle = model.get_output_embeddings().register_forward_hook(hook)
+        # bypass the lm_head so the forward pass returns hidden states instead of
+        # materializing the full (batch x seq x vocab) logits tensor
+        lm_head = model.get_output_embeddings()
+        orig_forward = lm_head.forward
+        lm_head.forward = lambda hidden, *args, **kwargs: hidden
         try:
             with torch.inference_mode():
                 dataloader = DataLoader(
@@ -61,16 +60,14 @@ class MaskedEvalCallback(TrainerCallback):
                     input_ids = batch["input_ids"].to(model.device)
                     attention_mask = batch["attention_mask"].to(model.device)
                     labels = batch["labels"].to(model.device)
-                    captured.clear()
-                    model(input_ids=input_ids, attention_mask=attention_mask)
-                    hidden = captured["hidden"]
+                    hidden = model(input_ids=input_ids, attention_mask=attention_mask).logits
                     mask = labels != -100
-                    logits = hidden[mask] @ model.get_output_embeddings().weight.T
+                    logits = hidden[mask] @ lm_head.weight.T
                     pred = logits.argmax(-1)
                     correct += (pred == labels[mask]).sum().item()
                     total += mask.sum().item()
         finally:
-            handle.remove()
+            lm_head.forward = orig_forward
 
         model.train()
         acc = correct / max(total, 1)

@@ -92,10 +92,7 @@ class TrainConfig:
 
     def __post_init__(self):
         if self.data.outer_only and self.data.cube_size > 3:
-            raise ValueError(
-                f"outer_only=true with cube_size={self.data.cube_size} leaves inner facets unmoved; "
-                "set data.outer_only=false for cube_size > 3"
-            )
+            raise ValueError("outer_only = True is only accepted for cube_size = 3")
 
     def sft_kwargs(self, run_name):
         return {

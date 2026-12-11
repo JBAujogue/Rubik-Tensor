@@ -9,7 +9,9 @@ TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
 
 
 def masked_grids_to_text(grids: dict[str, list[list[str]]], masked: set[int]) -> str:
-    """Render grids to prompt text, replacing masked sticker letters by [MASK]."""
+    """
+    Render grids to prompt text, replacing masked sticker letters by [MASK].
+    """
     text = TASK_PREFIX
     k = 0
     for face, grid in grids.items():
@@ -22,17 +24,23 @@ def masked_grids_to_text(grids: dict[str, list[list[str]]], masked: set[int]) ->
     return text
 
 
-def grids_to_text(grids: dict[str, list[list[str]]]) -> tuple[str, list[tuple[int, int]], list[list[tuple[int, int]]]]:
-    """Render face grids to text (cube -> grids -> str).
-
-    Returns the text, the character span of each sticker, and the character spans
-    grouped per face.
+def grids_to_text(
+    grids: dict[tuple[str, str, int], list[list[str]]],
+) -> tuple[str, list[tuple[int, int]], list[list[tuple[int, int]]]]:
     """
+    Render face grids to text (cube -> grids -> str).
+    Returns the text, the character span of each sticker, and the character spans grouped per face.
+    """
+    axes = ["X", "Y", "Z"]
     text = TASK_PREFIX
     sticker_spans: list[tuple[int, int]] = []
     face_groups: list[list[tuple[int, int]]] = []
-    for face, grid in grids.items():
-        text += f"{face}:\n"
+    for (face, ax, v), grid in grids.items():
+        frame = [a for a in axes if a != ax]
+        text += (
+            f"Face {face} (slice {ax}={v} of the 3d space with coordinates (X, Y, Z), "
+            f"expressed as a 2d grid in the frame ({frame[0]}, {frame[1]})):\n"
+        )
         group: list[tuple[int, int]] = []
         for row in grid:
             for ch in row:
@@ -45,8 +53,10 @@ def grids_to_text(grids: dict[str, list[list[str]]]) -> tuple[str, list[tuple[in
     return text, sticker_spans, face_groups
 
 
-def make_example(tokenizer, grids: dict[str, list[list[str]]]) -> dict[str, Any]:
-    """Full pipeline: cube grids -> template text -> tokens with spans."""
+def make_example(tokenizer, grids: dict[tuple[str, str, int], list[list[str]]]) -> dict[str, Any]:
+    """
+    Full pipeline: cube grids -> template text -> tokens with spans.
+    """
     text, char_spans, char_groups = grids_to_text(grids)
     enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
     ids: list[int] = enc["input_ids"]

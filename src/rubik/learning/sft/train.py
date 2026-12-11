@@ -23,7 +23,7 @@ def run_sft(config_path: str) -> None:
     seed = cfg.seed
     out_path = Path(cfg.out)
     if out_path.exists() and any(out_path.iterdir()):
-        raise FileExistsError(f"output directory '{cfg.out}' already exists and is not empty; refusing to overwrite")
+        raise FileExistsError(f"output directory '{cfg.out}' is not empty")
 
     # set run name and tracking
     run_name = generate_run_name(task="mask-state", config=cfg)

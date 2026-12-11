@@ -10,8 +10,6 @@ from rubik.engine.action import (
 )
 from rubik.engine.state import build_cube_tensor
 
-FACE_LABELS = ["U", "R", "F", "D", "L", "B"]
-
 
 class Cube:
     """
@@ -114,30 +112,36 @@ class Cube:
         l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
         return "\n".join([l1, l2, l3])
 
-    def to_grids(self, index: int = 0) -> dict[str, list[list[str]]]:
+    def to_grids(self, index: int = 0) -> dict[tuple[str, str, int], list[list[str]]]:
         """
         Return the six faces of a cube in the batch as grids of color letters,
-        keyed by face label (U, R, F, D, L, B), each a list of cube_size rows of
-        cube_size single-letter color strings.
+        each a 2D grid defined by a slice 'axis=v', axis=X, Y or Z and v=0 or cube_size.
+        Each grid carries the triple (color, axis, v) as key of the returned dict.
         """
         size = (6, self.cube_size, self.cube_size, self.cube_size)
         batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
         batch = batch.to(device="cpu", dtype=torch.int64, copy=True).to_dense()
 
         n = self.cube_size - 1
-        face_indices = [
-            batch[0, :, :, n].transpose(0, 1),
-            batch[3, n, :, :].transpose(0, 1).flip(0),
-            batch[2, :, n, :].transpose(0, 1).flip(0),
-            batch[5, :, :, 0].transpose(0, 1).flip(0),
-            batch[1, 0, :, :].transpose(0, 1).flip(0).flip(1),
-            batch[4, :, 0, :].transpose(0, 1).flip(0),
+        faces = [
+            batch[0, :, :, n],  # up
+            batch[1, 0, :, :],  # left
+            batch[2, :, n, :],  # front
+            batch[3, n, :, :],  # right
+            batch[4, :, 0, :],  # back
+            batch[5, :, :, 0],  # down
         ]
-        palette = {1: "U", 2: "L", 3: "F", 4: "R", 5: "B", 6: "D"}
-        return {
-            label: [[palette[i] for i in row] for row in face.tolist()]
-            for label, face in zip(FACE_LABELS, face_indices, strict=False)
-        }
+        colors = self.colors
+        coords = [
+            (colors[0], "Z", n),
+            (colors[1], "X", 0),
+            (colors[2], "Y", n),
+            (colors[3], "X", n),
+            (colors[4], "Y", 0),
+            (colors[5], "Z", 0),
+        ]
+        palette = dict(enumerate(self.colors))
+        return {c: [[palette[j - 1] for j in row] for row in faces[i].tolist()] for i, c in enumerate(coords)}
 
     def to(self, device: str | torch.device) -> Self:
         """

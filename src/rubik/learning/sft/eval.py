@@ -39,11 +39,13 @@ def run_eval(config_path: str) -> None:
             seed=rng.randint(0, 10**9),
         )
         batch = collator([make_example(tokenizer, cube.to_grids(0))])
+
         with torch.no_grad():
             logits = model(
                 input_ids=batch["input_ids"].to(model.device),
                 attention_mask=batch["attention_mask"].to(model.device),
             ).logits
+
         labels = batch["labels"][0]
         pred = logits[0].argmax(-1)
         for i in range(len(labels)):

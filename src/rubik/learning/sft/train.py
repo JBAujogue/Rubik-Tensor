@@ -80,6 +80,7 @@ def run_sft(config_path: str) -> None:
         peft_config=lora_config,
         processing_class=tokenizer,
     )
+    # TODO: eval events blow up the GPU ram
     callback = MaskedEvalCallback(
         eval_dataset,
         mask_token_id=mask_id,

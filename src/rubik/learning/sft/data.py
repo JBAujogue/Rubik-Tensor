@@ -5,7 +5,7 @@ from datasets import Dataset
 
 from rubik.engine import Cube
 
-TASK_PREFIX = "Task: recover the masked stickers of the cube state.\n"
+TASK_PREFIX = "Task: recover the masked stickers of the rubik cube NxNxN of a 3d space (X, Y, Z).\n"
 
 
 def masked_grids_to_text(grids: dict[str, list[list[str]]], masked: set[int]) -> str:
@@ -31,16 +31,11 @@ def grids_to_text(
     Render face grids to text (cube -> grids -> str).
     Returns the text, the character span of each sticker, and the character spans grouped per face.
     """
-    axes = ["X", "Y", "Z"]
     text = TASK_PREFIX
     sticker_spans: list[tuple[int, int]] = []
     face_groups: list[list[tuple[int, int]]] = []
     for (face, ax, v), grid in grids.items():
-        frame = [a for a in axes if a != ax]
-        text += (
-            f"Face {face} (slice {ax}={v} of the 3d space with coordinates (X, Y, Z), "
-            f"expressed as a 2d grid in the frame ({frame[0]}, {frame[1]})):\n"
-        )
+        text += f"Face {face} (slice {ax}={v}):\n"
         group: list[tuple[int, int]] = []
         for row in grid:
             for ch in row:

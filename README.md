@@ -41,7 +41,7 @@ python -m rubik.interface
 Use the python API with the code snippet
 
 ```python
-from rubik.cube import Cube
+from rubik.engine import Cube
 
 cube = Cube(3)
 

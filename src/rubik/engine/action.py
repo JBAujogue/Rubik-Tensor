@@ -4,8 +4,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from rubik.state import build_permutation_matrix, build_cube_tensor
-
+from rubik.engine.state import build_cube_tensor, build_permutation_matrix
 
 POS_ROTATIONS = torch.stack(
     [
@@ -146,19 +145,24 @@ def build_moves_from_expr(expr: str) -> torch.Tensor:
     return torch.stack([build_move_from_expr(chunk) for chunk in expr.strip().split()])
 
 
-def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int = 0) -> torch.Tensor:
+def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int = 0, outer_only: bool = False):
     """
     Generate batch_size (B) * num_moves (N) moves, outputing a tensor with size (B, N, 3).
     """
-    rng = np.random.default_rng(seed=seed)
-    tensor = torch.tensor(
-        np.array(
-            [
-                rng.integers(low=0, high=3, size=(batch_size, num_moves)),
-                rng.integers(low=0, high=cube_size, size=(batch_size, num_moves)),
-                rng.integers(low=0, high=2, size=(batch_size, num_moves)),
-            ]
-        ),
-        dtype=torch.int64,
-    )
-    return tensor.moveaxis(0, -1)
+    rng = np.random.default_rng(seed)
+    size = (batch_size, num_moves)
+    axes = rng.integers(0, 3, size=size)
+    slices = rng.choice([0, cube_size - 1], size=size) if outer_only else rng.integers(0, cube_size, size=size)
+    orients = rng.integers(0, 2, size=size)
+    return torch.tensor(np.stack([axes, slices, orients]), dtype=torch.int64).moveaxis(0, -1)
+
+
+def gather(tensor: torch.Tensor, dim: int = 0) -> torch.Tensor:
+    """
+    Sequential gathering of a tensor along dim, squeezing the dim.
+    """
+    tensor = tensor.moveaxis(dim, 0)
+    result = tensor[0]
+    for i in range(1, tensor.shape[0]):
+        result = torch.gather(result, dim=-1, index=tensor[i])
+    return result

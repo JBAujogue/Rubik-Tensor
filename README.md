@@ -18,7 +18,8 @@ See the HF Space [JBAujogue/Rubik-Tensor](https://huggingface.co/spaces/JBAujogu
 Install the project with [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ```shell
-uv sync --extra <extra>
+uv sync --extra <extra>    (cube engine only)
+uv sync --group train --extra <extra>  (for training experiments)
 ```
 
 where `<extra>` should be one of the following:
@@ -29,18 +30,18 @@ where `<extra>` should be one of the following:
 
 [Activate](https://docs.astral.sh/uv/pip/environments/#using-a-virtual-environment) your environment for subsequent usage.
 
-## Usage
+## Engine usage
 
-### Launch the web interface
+Launch a web interface displaying a cube generator and scrambler with
 
 ```shell
-python -m rubik interface
+python -m rubik.interface
 ```
 
-### Use the python API
+Use the python API with the code snippet
 
 ```python
-from rubik.cube import Cube
+from rubik.engine import Cube
 
 cube = Cube(3)
 
@@ -49,9 +50,9 @@ print(cube)
 #     UUU        
 #     UUU
 #     UUU
-# LLL CCC RRR BBB
-# LLL CCC RRR BBB
-# LLL CCC RRR BBB
+# LLL FFF RRR BBB
+# LLL FFF RRR BBB
+# LLL FFF RRR BBB
 #     DDD
 #     DDD
 #     DDD
@@ -66,43 +67,23 @@ cube.scramble(num_moves=1000, seed=0)
 cube('X2 X1i Y1i Z1i Y0 Z0i X2 X1i Y1i Z1i Y0 Z0i')
 ```
 
-## Roadmap
+## Training usage
 
-### Fully tensorized Rubik Cube model
+### Experiment tracking
 
-- ☑️ Tensorized states.
-- ☑️ Tensorized actions.
-- ☑️ Interface for performing actions.
+Training logs to TrackIO automatically. View with:
 
-### Movement explorer
+```bash
+TRACKIO_ROOT=./trackio trackio ui --project rubik-sft
+```
 
-- ⬜ Explore changes resulting from a sequences of moves.
-- ⬜ Find least sequences of moves satisfying some input constrains.
+Runs are stored locally under the `tracking.root` path from the config (default `./trackio/`).
 
-### Visualization interface
+### Summary of the tasks
 
-### Base solvers following rule-based policies
+State recovery as a masked language modeling objective
 
-## References
-
-### Implementations & rule-based solvers
-
-Open-source projects related to Rubik's Cube:
-
-- [adrianliaw/PyCuber](https://github.com/adrianliaw/PyCuber)
-- [pglass/cube](https://github.com/pglass/cube)
-- [dwalton76/rubiks-cube-NxNxN-solver](https://github.com/dwalton76/rubiks-cube-NxNxN-solver)
-- [bellerb/RubiksCube_Solver](https://github.com/bellerb/RubiksCube_Solver)
-- [trincaog/magiccube](https://github.com/trincaog/magiccube)
-- [charlstown/rubiks-cube-solver](https://github.com/charlstown/rubiks-cube-solver)
-- [staetyk/NxNxN-Cubes](https://github.com/staetyk/NxNxN-Cubes)
-- [wata-orz/santa2023_permutation_puzzle](https://github.com/wata-orz/santa2023_permutation_puzzle/tree/main)
-- [hkociemba/RubiksCube-OptimalSolver](https://github.com/hkociemba/RubiksCube-OptimalSolver/tree/master)
-
-### Machine Learning based solver models
-
-- 2025, _CayleyPy Cube_, [Github](https://github.com/k1242/cayleypy-cube), [Paper](https://arxiv.org/html/2502.13266v1)
-- 2025, _Solving A Rubik’s Cube with Supervised Learning – Intuitively and Exhaustively Explained_, [Blog post](https://towardsdatascience.com/solving-a-rubiks-cube-with-supervised-learning-intuitively-and-exhaustively-explained-4f87b72ba1e2/)
-- 2024, _Solving Rubik's Cube Without Tricky Sampling_, [Paper](https://arxiv.org/abs/2411.19583). This involves training a scorer, that estimates the number of moves transforming a given source state into a given target state, where the latter is not necessarily a solved cube. Data are synthetically generated performing random moves and factorizing repeated identical moves.
-- 2023, _Curious Transformer_, [Github](https://github.com/tedtedtedtedtedted/Solve-Rubiks-Cube-Via-Transformer)
-- 2021, _Efficient Cube_, [Github](https://github.com/kyo-takano/efficientcube), [Paper](https://arxiv.org/abs/2106.03157)
+```bash
+python -m rubik.learning sft --config-path conf/sft.yaml
+python -m rubik.learning eval --config-path conf/sft.yaml
+```

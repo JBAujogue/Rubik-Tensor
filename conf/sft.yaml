@@ -1,0 +1,61 @@
+out: artifacts/checkpoints/debug-20261212
+seed: 0
+
+data:
+  train_size: 5000
+  eval_size: 256
+  cube_size: 3
+  max_depth: 5
+  outer_only: false
+
+masking:
+  mask_text: "[MASK]"
+  cell_mask_prob: 0.15
+  face_mask_prob: 0.05
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+# model.name + remaining keys are passed to AutoModelForCausalLM.from_pretrained
+model:
+  pretrained_model_name_or_path: Qwen/Qwen3.5-0.8B
+  use_kernels: false
+  dtype: bfloat16
+  device_map: cuda:0
+  attn_implementation: sdpa
+
+# kwargs for trl.SFTConfig (names must match SFTConfig params exactly)
+training:
+  per_device_train_batch_size: 64
+  gradient_accumulation_steps: 1
+  activation_checkpointing: true
+  optim: paged_adamw_8bit
+  learning_rate: 1.0e-4
+  lr_scheduler_type: cosine
+  warmup_steps: 0.1
+  max_length: 1024
+  packing: false
+  length_column_name: length
+  bf16: true
+  use_liger_kernel: false  # linux-only
+  num_train_epochs: 2.0
+  logging_steps: 5
+  save_strategy: epoch
+  report_to: trackio
+
+tracking:
+  project: rubik-sft
+  root: ./trackio
+
+eval:
+  mask_text: "[MASK]"
+  n: 20
+  batch_size: 8
+  eval_steps: 10
+  eval_at_step_zero: true
+  max_depth: 5
+  cell_mask_prob: 0.25
+  seed: 123

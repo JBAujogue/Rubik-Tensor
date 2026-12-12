@@ -1,16 +1,16 @@
-import pytest
-from typing import Iterable
+from collections.abc import Iterable
 
+import pytest
 import torch
 
-from rubik.action import (
+from rubik.engine.action import (
+    FACE_ROTATIONS,
     POS_ROTATIONS,
     POS_SHIFTS,
-    FACE_ROTATIONS,
-    build_permutation_table,
-    build_permutation_from_coordinate,
     build_move_from_expr,
     build_moves_from_expr,
+    build_permutation_from_coordinate,
+    build_permutation_table,
     sample_moves,
 )
 

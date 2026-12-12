@@ -1,9 +1,8 @@
 import pytest
-
 import torch
 
-from rubik.action import build_moves_from_expr
-from rubik.cube import Cube
+from rubik.engine import Cube
+from rubik.engine.action import build_moves_from_expr
 
 
 class TestCube:
@@ -141,3 +140,22 @@ class TestCube:
         repr = str(cube)
         lens = {len(line) for line in repr.split("\n")}
         assert len(lens) == 1, f"'stringify' lines have variable length: {lens}"
+
+
+class TestToGrids:
+    @pytest.mark.parametrize("cube_size", [2, 3, 4])
+    def test_solved_cube_grids_are_label_keyed(self, cube_size: int):
+        grids = Cube(cube_size=cube_size, batch_size=1).to_grids()[0]
+        assert len(grids) == 6
+        for (color, axis, v), grid in grids.items():
+            assert axis in "XYZ" and v in (0, cube_size - 1)
+            assert len(grid) == cube_size and all(len(row) == cube_size for row in grid)
+            assert all(ch == color for row in grid for ch in row)
+
+    @pytest.mark.parametrize("cube_size", [2, 3])
+    def test_scramble_preserves_sticker_multiset(self, cube_size: int):
+        cube = Cube(cube_size=cube_size, batch_size=1)
+        cube.scramble(num_moves=10, seed=0)
+        grid = cube.to_grids()[0]
+        flat = [ch for face in grid.values() for row in face for ch in row]
+        assert sorted(flat) == sorted([key[0] for key in grid for _ in range(cube_size**2)])

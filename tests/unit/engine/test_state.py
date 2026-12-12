@@ -1,8 +1,7 @@
 import pytest
-
 import torch
 
-from rubik.state import build_cube_tensor, build_permutation_matrix
+from rubik.engine.state import build_cube_tensor, build_permutation_matrix
 
 
 @pytest.mark.parametrize("cube_size, batch_size", [(2, 1), (3, 2), (5, 10), (20, 1)])
@@ -30,5 +29,5 @@ def test_build_permutation_matrix(cube_size: int, perm: str):
     """
     matrix = build_permutation_matrix(cube_size=cube_size, perm=perm)
     mapping = dict(matrix.indices().transpose(0, 1).tolist())
-    for i, j in zip(perm, perm[1:] + perm[0]):
+    for i, j in zip(perm, perm[1:] + perm[0], strict=False):
         assert mapping[int(i)] == int(j), f"Outputs have wrong behavior: {perm}, {mapping}"

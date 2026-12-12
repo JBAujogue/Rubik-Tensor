@@ -1,6 +1,6 @@
 import copy
-import plotly.graph_objects as go
 
+import plotly.graph_objects as go
 import torch
 
 
@@ -30,6 +30,7 @@ class CubeVisualizer:
             3: "green",
             4: "orange",
             5: "yellow",
+            6: "black",  # masking color (engine state value 7, display-only)
         }
 
     @staticmethod
@@ -130,13 +131,13 @@ class CubeVisualizer:
 
             # add first triangle of each facelet
             i_coor += [self.vertices.index(p) for p in face]
-            j_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][0])]) for p in face]
-            k_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][1])]) for p in face]
+            j_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][0], strict=False)]) for p in face]
+            k_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][1], strict=False)]) for p in face]
 
             # add second triangle of each facelet
-            i_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][2])]) for p in face]
-            j_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][0])]) for p in face]
-            k_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][1])]) for p in face]
+            i_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][2], strict=False)]) for p in face]
+            j_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][0], strict=False)]) for p in face]
+            k_coor += [self.vertices.index([c + s for c, s in zip(p, self.shifts[i][1], strict=False)]) for p in face]
 
             facecolor += face_colors[i] * 2
 

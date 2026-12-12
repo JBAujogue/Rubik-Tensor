@@ -1,19 +1,19 @@
     BUU        
     BUU        
     BUU        
-LLL UCC RRR BBD
-LLL UCC RRR BBD
-LLL UCC RRR BBD
-    CDD        
-    CDD        
-    CDD        
+LLL UFF RRR BBD
+LLL UFF RRR BBD
+LLL UFF RRR BBD
+    FDD        
+    FDD        
+    FDD        
 
     RRR        
     UUU        
     UUU        
-ULL CCC RRD BBB
-ULL CCC RRD BBB
-ULL CCC RRD BBB
+ULL FFF RRD BBB
+ULL FFF RRD BBB
+ULL FFF RRD BBB
     DDD        
     DDD        
     LLL        
@@ -21,9 +21,9 @@ ULL CCC RRD BBB
     UUU        
     UUU        
     UUU        
-LLL CCC RRR BBB
-LLL CCC RRR BBB
-BBB LLL CCC RRR
+LLL FFF RRR BBB
+LLL FFF RRR BBB
+BBB LLL FFF RRR
     DDD        
     DDD        
     DDD        

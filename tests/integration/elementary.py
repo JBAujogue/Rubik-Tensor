@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from rubik.cube import Cube
+from rubik.engine import Cube
 
 
 def main(ref_path: str) -> None:

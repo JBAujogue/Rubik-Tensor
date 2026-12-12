@@ -1,0 +1,71 @@
+out: artifacts/checkpoints/cube-sft-out
+seed: 0
+
+data:
+  train_size: 5000
+  eval_size: 256
+  cube_size: 3
+  max_depth: 5
+  move_len_range: [1, 10]
+  outer_only: false
+
+masking:
+  mask_text: "[MASK]"
+  src_cell_mask_prob: 0.15
+  src_face_mask_prob: 0.05
+  src_all_mask_prob: 0.0
+  tgt_cell_mask_prob: 0.15
+  tgt_face_mask_prob: 0.05
+  tgt_all_mask_prob: 0.0
+  move_mask_prob: 0.1
+  move_all_mask_prob: 0.0
+  move_count_dist: {0: 0.7, 1: 0.25, 2: 0.05}
+  # optional curriculum over epochs, e.g. start gentle on moves, then mask more:
+  # curriculum:
+  #   - {until_epoch: 1.0, move_mask_prob: 0.0, move_count_dist: {0: 1.0}}
+  #   - {until_epoch: 2.0, move_mask_prob: 0.2, move_count_dist: {0: 0.6, 1: 0.3, 2: 0.1}}
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+# pretrained_model_name_or_path + remaining keys are passed to AutoModelForCausalLM.from_pretrained
+model:
+  pretrained_model_name_or_path: Qwen/Qwen3.5-0.8B
+  use_kernels: false
+  dtype: bfloat16
+  device_map: cuda:0
+  attn_implementation: sdpa
+
+# kwargs for trl.SFTConfig (names must match SFTConfig params exactly)
+training:
+  per_device_train_batch_size: 64
+  gradient_accumulation_steps: 1
+  activation_checkpointing: true
+  optim: paged_adamw_8bit
+  learning_rate: 1.0e-4
+  lr_scheduler_type: cosine
+  warmup_steps: 0.1
+  max_length: 1024
+  packing: false
+  length_column_name: length
+  bf16: true
+  use_liger_kernel: false  # linux-only
+  num_train_epochs: 2.0
+  logging_steps: 5
+  save_strategy: epoch
+  report_to: trackio
+
+tracking:
+  project: rubik-sft
+  root: artifacts/trackio
+
+eval:
+  n: 20
+  batch_size: 8
+  eval_steps: 10
+  eval_at_step_zero: true
+  max_depth: 5
+  seed: 123

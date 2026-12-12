@@ -2,13 +2,19 @@ from typing import Literal, Self
 
 import torch
 
-from rubik.action import (
-    build_permutation_table,
+from rubik.engine.action import (
     build_move_indices_from_coordinates,
     build_moves_from_expr,
+    build_permutation_table,
+    gather,
     sample_moves,
 )
-from rubik.state import build_cube_tensor
+from rubik.engine.state import (
+    build_cube_tensor,
+    dense_to_sparse_cube,
+    get_cube_boundary,
+    sparse_to_dense_cube,
+)
 
 
 class Cube:
@@ -27,8 +33,9 @@ class Cube:
     # Notations:
     # B = batch_size
     # N = number of moves
-    # F = 6*(cube_size**2) = total number of facets
-    # C = 6*cube_size = total number of elementary moves (3 dims * cube_size slices * 2 orientation)
+    # S = cube_size
+    # F = 6*(S**2) = total number of facets
+    # C = 6*S = total number of elementary moves (3 dims * S slices * 2 orientation)
 
     def __init__(self, cube_size: int, batch_size: int = 1):
         """
@@ -39,17 +46,15 @@ class Cube:
         if batch_size < 1:
             raise ValueError(f"Batch size must be >= 1, got {batch_size}")
 
-        dense_cubes = build_cube_tensor(cube_size=cube_size, batch_size=batch_size)
-        sparse_cubes = [cube.to_sparse() for cube in dense_cubes]
+        cube = build_cube_tensor(cube_size=cube_size, batch_size=batch_size)
 
         # static
         self.cube_size = cube_size
         self.batch_size = batch_size
-        self.colors = list("ULCRBD")
+        self.colors = list("ULFRBD")
 
         # dynamic
-        self.coord = torch.stack([c.indices() for c in sparse_cubes])  # (B, 4, F)
-        self.state = torch.stack([c.values() for c in sparse_cubes])  # (B, F)
+        self.coord, self.state = dense_to_sparse_cube(cube)
         self.history = torch.empty((batch_size, 0, 3), dtype=torch.int64)  # (B, N, 3)
         self.actions = build_permutation_table(cube_size)  # (C, F)
 
@@ -86,30 +91,60 @@ class Cube:
         self.state = torch.gather(self.state, -1, perm)
         return
 
-    def _stringify(self, index: int = 0) -> str:
+    # display orientation of each face w.r.t. its raw boundary grid from to_grids():
+    # (letter, flip rows, flip cols) before transposing
+    _NET_LAYOUT = [
+        ("U", False, False),
+        ("L", False, True),
+        ("F", False, True),
+        ("R", True, True),
+        ("B", True, True),
+        ("D", False, True),
+    ]
+
+    def _net_str(self, grids: dict[tuple[str, str, int], list[list[str]]]) -> str:
         """
-        Compute a string representation of the facelets of a cube.
+        Render one cube from its to_grids() output as an unfolded net of the six faces.
         """
-        size = (6, self.cube_size, self.cube_size, self.cube_size)
-        batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
-        batch = batch.to(device="cpu", dtype=torch.int64, copy=True).to_dense()
+        size = self.cube_size
+        space = " " * size
+        by_letter = {letter: grid for (letter, _, _), grid in grids.items()}
+
+        def oriented(letter: str, flip_rows: bool, flip_cols: bool) -> list[list[str]]:
+            rows = by_letter[letter][::-1] if flip_rows else by_letter[letter]
+            rows = [row[::-1] if flip_cols else row for row in rows]
+            return [list(col) for col in zip(*rows, strict=True)]
+
+        up, left, front, right, back, down = (oriented(*face) for face in self._NET_LAYOUT)
+        l1 = "\n".join(" ".join([space, "".join(row), space, space]) for row in up)
+        l2 = "\n".join(" ".join("".join(face[i]) for face in (left, front, right, back)) for i in range(size))
+        l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in down)
+        return "\n".join([l1, l2, l3])
+
+    def to_grids(self) -> list[dict[tuple[str, str, int], list[list[str]]]]:
+        """
+        Return the six faces of a cube in the batch as grids of color letters,
+        each a 2D grid defined by a slice 'axis=v', axis=X, Y or Z and v=0 or cube_size.
+        Each grid carries the triple (color, axis, v) as key of the returned dict.
+        """
+        cubes = sparse_to_dense_cube(indices=self.coord, values=self.state, cube_size=self.cube_size)
+        boundaries = get_cube_boundary(cubes).to(device="cpu")  # (B, 6, S, S)
 
         n = self.cube_size - 1
-        face_indices = [
-            batch[0, :, :, n].transpose(0, 1),  # up
-            batch[1, 0, :, :].flip(1).transpose(0, 1),  # left
-            batch[2, :, n, :].flip(1).transpose(0, 1),  # front
-            batch[3, n, :, :].flip(0).flip(1).transpose(0, 1),  # right
-            batch[4, :, 0, :].flip(0).flip(1).transpose(0, 1),  # back
-            batch[5, :, :, 0].flip(1).transpose(0, 1),  # down
+        colors = self.colors
+        coords = [
+            (colors[0], "Z", n),
+            (colors[1], "X", 0),
+            (colors[2], "Y", n),
+            (colors[3], "X", n),
+            (colors[4], "Y", 0),
+            (colors[5], "Z", 0),
         ]
-        face_colors = [[[self.colors[i - 1] for i in row] for row in face.tolist()] for face in face_indices]
-
-        space = " " * self.cube_size
-        l1 = "\n".join(" ".join([space, "".join(row), space, space]) for row in face_colors[0])
-        l2 = "\n".join(" ".join("".join(face[i]) for face in face_colors[1:5]) for i in range(self.cube_size))
-        l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
-        return "\n".join([l1, l2, l3])
+        palette = dict(enumerate(self.colors))
+        return [
+            {c: [[palette[j - 1] for j in row] for row in boundary[i].tolist()] for i, c in enumerate(coords)}
+            for boundary in boundaries
+        ]
 
     def to(self, device: str | torch.device) -> Self:
         """
@@ -120,6 +155,19 @@ class Cube:
         self.actions = self.actions.to(device=device)
         self.history = self.history.to(device=device)
         return self
+
+    def facet_permutation(self, moves: torch.Tensor) -> torch.Tensor:
+        """
+        Return the facet permutation induced by moves, with size (B, F): perm[b, j] is the
+        0-based index of the source facet that ends up at target facet j in batch b.
+        """
+        n_facets = 6 * self.cube_size**2
+        tracker = Cube(cube_size=self.cube_size, batch_size=self.batch_size)
+        tracker.state = (
+            torch.arange(1, n_facets + 1, dtype=torch.int64).unsqueeze(0).expand(self.batch_size, -1).clone()
+        )
+        tracker.apply_moves(moves, history=None)
+        return tracker.state - 1
 
     def apply_moves(self, moves: torch.Tensor, history: Literal["reset", "update"] | None = None) -> None:
         """
@@ -133,11 +181,17 @@ class Cube:
             self._update_history(moves)
         return
 
-    def scramble(self, num_moves: int, seed: int = 0) -> None:
+    def scramble(self, num_moves: int, seed: int = 0, outer_only: bool = False) -> None:
         """
         Randomly shuffle each cube of the batch by the supplied number of steps, and reset history of moves.
         """
-        moves = sample_moves(num_moves=num_moves, cube_size=self.cube_size, batch_size=self.batch_size, seed=seed)
+        moves = sample_moves(
+            num_moves=num_moves,
+            cube_size=self.cube_size,
+            batch_size=self.batch_size,
+            seed=seed,
+            outer_only=outer_only,
+        )
         self.apply_moves(moves=moves, history="reset")
         return
 
@@ -153,15 +207,4 @@ class Cube:
         """
         Compute a string representation of a batch of cubes.
         """
-        return "\n\n".join(self._stringify(index) for index in range(self.batch_size))
-
-
-def gather(tensor: torch.Tensor, dim: int = 0) -> torch.Tensor:
-    """
-    Sequential gathering of a tensor along dim, squeezing the dim.
-    """
-    tensor = tensor.moveaxis(dim, 0)
-    result = tensor[0]
-    for i in range(1, tensor.shape[0]):
-        result = torch.gather(result, dim=-1, index=tensor[i])
-    return result
+        return "\n\n".join(self._net_str(grids) for grids in self.to_grids())

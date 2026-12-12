@@ -4,8 +4,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from rubik.state import build_permutation_matrix, build_cube_tensor
-
+from rubik.engine.state import build_cube_tensor, build_permutation_matrix
 
 POS_ROTATIONS = torch.stack(
     [
@@ -146,19 +145,71 @@ def build_moves_from_expr(expr: str) -> torch.Tensor:
     return torch.stack([build_move_from_expr(chunk) for chunk in expr.strip().split()])
 
 
-def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int = 0) -> torch.Tensor:
+def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int = 0, outer_only: bool = False):
     """
     Generate batch_size (B) * num_moves (N) moves, outputing a tensor with size (B, N, 3).
     """
-    rng = np.random.default_rng(seed=seed)
-    tensor = torch.tensor(
-        np.array(
-            [
-                rng.integers(low=0, high=3, size=(batch_size, num_moves)),
-                rng.integers(low=0, high=cube_size, size=(batch_size, num_moves)),
-                rng.integers(low=0, high=2, size=(batch_size, num_moves)),
-            ]
-        ),
-        dtype=torch.int64,
-    )
-    return tensor.moveaxis(0, -1)
+    rng = np.random.default_rng(seed)
+    size = (batch_size, num_moves)
+    axes = rng.integers(0, 3, size=size)
+    slices = rng.choice([0, cube_size - 1], size=size) if outer_only else rng.integers(0, cube_size, size=size)
+    orients = rng.integers(0, 2, size=size)
+    return torch.tensor(np.stack([axes, slices, orients]), dtype=torch.int64).moveaxis(0, -1)
+
+
+def gather(tensor: torch.Tensor, dim: int = 0) -> torch.Tensor:
+    """
+    Sequential gathering of a tensor along dim, squeezing the dim.
+    """
+    tensor = tensor.moveaxis(dim, 0)
+    result = tensor[0]
+    for i in range(1, tensor.shape[0]):
+        result = torch.gather(result, dim=-1, index=tensor[i])
+    return result
+
+
+# canonical (orient=0) rotation direction per axis, as ordered pair source->target
+# (see POS_ROTATIONS comments: about X: Z->Y, about Y: X->Z, about Z: Y->X)
+BASE_ORIENTATION = {"X": "ZY", "Y": "XZ", "Z": "YX"}
+
+
+def move_to_text(move: torch.Tensor) -> str:
+    """
+    Convert a move triple (axis, slice, inverse) into its textual form, e.g.
+    'axis=X, slice=2, orientation=ZY' (inverse rotation swaps the orientation: 'YZ').
+    The slice is 1-based in the text (0-based in the engine triple).
+    """
+    axis, slice_, inverse = (int(v) for v in move.tolist())
+    axis_letter = "XYZ"[axis]
+    orientation = BASE_ORIENTATION[axis_letter]
+    if inverse:
+        orientation = orientation[::-1]
+    return f"axis={axis_letter}, slice={slice_ + 1}, orientation={orientation}"
+
+
+def moves_to_text(moves: torch.Tensor) -> str:
+    """Convert a (N, 3) tensor of move triples into one text line per move."""
+    return "\n".join(move_to_text(m) for m in moves)
+
+
+def text_to_move(line: str) -> torch.Tensor:
+    """Inverse of move_to_text: parse one 'axis=X, slice=i, orientation=ZY' line into a (3,) triple."""
+    import re
+
+    axis_m = re.search(r"axis=([XYZ])", line)
+    slice_m = re.search(r"slice=(\d+)", line)
+    orient_m = re.search(r"orientation=([XYZ]{2})", line)
+    if not (axis_m and slice_m and orient_m):
+        raise ValueError(f"invalid move line: {line!r}")
+    axis_letter = axis_m.group(1)
+    slice_ = int(slice_m.group(1)) - 1
+    orientation = orient_m.group(1)
+    expected = BASE_ORIENTATION[axis_letter]
+    inverse = int(orientation != expected)
+    return torch.tensor(["XYZ".index(axis_letter), slice_, inverse], dtype=torch.int64)
+
+
+def text_to_moves(text: str) -> torch.Tensor:
+    """Inverse of moves_to_text: parse one move per line into a (N, 3) tensor."""
+    lines = [ln for ln in text.strip().splitlines() if ln.strip()]
+    return torch.stack([text_to_move(ln) for ln in lines])

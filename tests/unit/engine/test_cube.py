@@ -1,9 +1,8 @@
 import pytest
-
 import torch
 
-from rubik.action import build_moves_from_expr
-from rubik.cube import Cube
+from rubik.engine import Cube
+from rubik.engine.action import build_moves_from_expr
 
 
 class TestCube:
@@ -132,6 +131,23 @@ class TestCube:
         repr = str(cube)
         assert len(repr), "__str__ method returns an empty representation"
 
+    def test__str__solved_cube_golden(self):
+        """
+        Test that __str__ renders the classic unfolded net of a solved 3x3 cube.
+        """
+        expected = (
+            "    UUU        \n"
+            "    UUU        \n"
+            "    UUU        \n"
+            "LLL FFF RRR BBB\n"
+            "LLL FFF RRR BBB\n"
+            "LLL FFF RRR BBB\n"
+            "    DDD        \n"
+            "    DDD        \n"
+            "    DDD        "
+        )
+        assert str(Cube(3)) == expected
+
     @pytest.mark.parametrize("cube_size", [3, 5, 8, 10])
     def test__str__content(self, cube_size: int):
         """
@@ -141,3 +157,55 @@ class TestCube:
         repr = str(cube)
         lens = {len(line) for line in repr.split("\n")}
         assert len(lens) == 1, f"'stringify' lines have variable length: {lens}"
+
+    @pytest.mark.parametrize("cube_size", [2, 3, 5])
+    def test__str__matches_to_grids(self, cube_size: int):
+        """
+        Test that __str__ renders exactly the stickers of to_grids (as a multiset).
+        """
+        cube = Cube(cube_size)
+        cube.scramble(num_moves=10, seed=0)
+        from_str = sorted(ch for ch in str(cube) if ch in "ULFRBD")
+        from_grids = sorted(ch for face in cube.to_grids()[0].values() for row in face for ch in row)
+        assert from_str == from_grids
+
+
+class TestToGrids:
+    @pytest.mark.parametrize("cube_size", [2, 3, 4])
+    def test_solved_cube_grids_are_label_keyed(self, cube_size: int):
+        grids = Cube(cube_size=cube_size, batch_size=1).to_grids()[0]
+        assert len(grids) == 6
+        for (color, axis, v), grid in grids.items():
+            assert axis in "XYZ" and v in (0, cube_size - 1)
+            assert len(grid) == cube_size and all(len(row) == cube_size for row in grid)
+            assert all(ch == color for row in grid for ch in row)
+
+    @pytest.mark.parametrize("cube_size", [2, 3])
+    def test_scramble_preserves_sticker_multiset(self, cube_size: int):
+        cube = Cube(cube_size=cube_size, batch_size=1)
+        cube.scramble(num_moves=10, seed=0)
+        grid = cube.to_grids()[0]
+        flat = [ch for face in grid.values() for row in face for ch in row]
+        assert sorted(flat) == sorted([key[0] for key in grid for _ in range(cube_size**2)])
+
+
+class TestFacetPermutation:
+    @pytest.mark.parametrize("cube_size", [2, 3])
+    def test_permutation_matches_to_grids(self, cube_size):
+        from rubik.engine.action import sample_moves
+
+        cube = Cube(cube_size=cube_size, batch_size=1)
+        cube.scramble(num_moves=8, seed=0)
+        before = [ch for grid in cube.to_grids()[0].values() for row in grid for ch in row]
+        moves = sample_moves(num_moves=5, cube_size=cube_size, batch_size=1, seed=1)
+        perm = cube.facet_permutation(moves)[0]
+        cube.apply_moves(moves)
+        after = [ch for grid in cube.to_grids()[0].values() for row in grid for ch in row]
+        assert [before[p] for p in perm.tolist()] == after
+
+    def test_inverse_move_is_identity(self):
+        move = torch.tensor([[1, 2, 0]])
+        inv = torch.tensor([[1, 2, 1]])
+        cube = Cube(cube_size=3, batch_size=1)
+        perm = cube.facet_permutation(torch.cat([move, inv], dim=0).unsqueeze(0))[0]
+        assert torch.equal(perm, torch.arange(54))

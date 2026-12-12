@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import yaml
-from tokenizers import Tokenizer, models, pre_tokenizers
+from tokenizers import Regex, Tokenizer, models, pre_tokenizers
 from transformers import PreTrainedTokenizerFast
 
 from rubik.engine import Cube
@@ -10,12 +10,15 @@ STICKER_CHARS = list("ULFRBD")
 
 
 def build_tiny_tokenizer() -> PreTrainedTokenizerFast:
-    """In-memory whitespace tokenizer covering the cube-state alphabet (no download)."""
-    vocab = {"[UNK]": 0, "[MASK]": 1, "[EOS]": 2}
-    for ch in STICKER_CHARS + [":", "U:", "R:", "F:", "D:", "L:", "B:"]:
-        vocab.setdefault(ch, len(vocab))
+    """In-memory per-char tokenizer covering ASCII (no download); each sticker is its own token."""
+    import string
+
+    vocab = {"[UNK]": 0, "[EOS]": 1}
+    for ch in string.printable:
+        if ch not in vocab:
+            vocab[ch] = len(vocab)
     tok = Tokenizer(models.WordLevel(vocab=vocab, unk_token="[UNK]"))
-    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok.pre_tokenizer = pre_tokenizers.Split(Regex(r"."), behavior="isolated")  # 1 char = 1 token
     return PreTrainedTokenizerFast(tokenizer_object=tok, eos_token="[EOS]", unk_token="[UNK]")
 
 

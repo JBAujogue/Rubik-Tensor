@@ -51,7 +51,7 @@ def get_cube_boundary(tensor: torch.Tensor) -> torch.Tensor:
     Convert a dense 5D tensor with size (B, 6, S, S, S) into a 4D boundary tensor
     with size (B, 6, S, S).
     """
-    n = tensor.shape[-1]
+    n = tensor.shape[-1] - 1
     return torch.stack(
         tensors=[
             tensor[:, 0, :, :, n],  # up

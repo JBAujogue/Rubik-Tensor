@@ -81,9 +81,28 @@ Runs are stored locally under the `tracking.root` path from the config (default 
 
 ### Summary of the tasks
 
-State recovery as a masked language modeling objective
+Masked language modeling over (source cube state, move sequence, target cube state) triples.
+Random facets of the source and target states (disjoint by construction) and random moves of
+the sequence are replaced by a mask token, and the model must recover them. Masking ratios are
+configured in the `masking:` section of the config, optionally with a curriculum over epochs.
+
+### Commands
+
+Train (LoRA SFT):
 
 ```bash
 python -m rubik.learning sft --config-path conf/sft.yaml
+```
+
+Evaluate a trained checkpoint on freshly generated masked examples:
+
+```bash
 python -m rubik.learning eval --config-path conf/sft.yaml
+```
+
+Launch the Gradio web UI (left: actual cube after applying your moves, right: the LLM-predicted
+target state, plus the LLM-predicted move sequence):
+
+```bash
+python -m rubik.learning webui --config-path conf/sft.yaml
 ```

@@ -9,6 +9,7 @@ from rubik.interface.plot import CubeVisualizer
 from rubik.learning.sft.collator import MOVE, TGT, CubeMaskingCollator
 from rubik.learning.sft.config import MaskingConfig, TrainConfig
 from rubik.learning.sft.data import make_example
+from rubik.learning.sft.inference import lm_head_bypass, project_logits
 
 LETTER_TO_COLOR = {"U": 1, "L": 2, "F": 3, "R": 4, "B": 5, "D": 6}
 
@@ -49,19 +50,12 @@ def predict_section(model, tok, ex: dict, mask_ids: list[int], section: int) -> 
     sel = (labels != -100) & (batch["section"].to(model.device) == section)
     positions = sel[0].nonzero().flatten().tolist()
 
-    lm_head = model.get_output_embeddings()
-    orig_forward = lm_head.forward
-    lm_head.forward = lambda hidden, *args, **kwargs: hidden
-    try:
-        with torch.inference_mode():
-            hidden = model(
-                input_ids=batch["input_ids"].to(model.device),
-                attention_mask=batch["attention_mask"].to(model.device),
-            ).logits
-    finally:
-        lm_head.forward = orig_forward
-    weight = lm_head.weight
-    logits = hidden[0][sel[0]].to(weight.dtype) @ weight.T
+    with torch.inference_mode(), lm_head_bypass(model) as lm_head:
+        hidden = model(
+            input_ids=batch["input_ids"].to(model.device),
+            attention_mask=batch["attention_mask"].to(model.device),
+        ).logits
+        logits = project_logits(hidden[0][sel[0]], lm_head.weight)
     return positions, logits.argmax(-1).tolist()
 
 

@@ -10,6 +10,7 @@ from rubik.engine.action import sample_moves
 from rubik.learning.sft.collator import CubeMaskingCollator
 from rubik.learning.sft.config import TrainConfig
 from rubik.learning.sft.data import make_example
+from rubik.learning.sft.inference import lm_head_bypass, project_logits
 
 
 def run_eval(config_path: str) -> None:
@@ -51,17 +52,15 @@ def run_eval(config_path: str) -> None:
         )
         batch = collator([ex])
 
-        with torch.no_grad():
-            logits = model(
+        labels = batch["labels"][0].to(model.device)
+        mask = labels != -100
+        with torch.inference_mode(), lm_head_bypass(model) as lm_head:
+            hidden = model(
                 input_ids=batch["input_ids"].to(model.device),
                 attention_mask=batch["attention_mask"].to(model.device),
             ).logits
-
-        labels = batch["labels"][0]
-        pred = logits[0].argmax(-1)
-        for i in range(len(labels)):
-            if labels[i] != -100:
-                total += 1
-                correct += int(pred[i].item() == labels[i].item())
+            pred = project_logits(hidden[0][mask], lm_head.weight).argmax(-1)
+        total += mask.sum().item()
+        correct += (pred == labels[mask]).sum().item()
     logger.info(f"masked-token accuracy: {correct}/{total} = {correct / max(total, 1):.3f}")
     return

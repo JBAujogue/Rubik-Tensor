@@ -4,6 +4,7 @@ from torch.utils.data import DataLoader
 from transformers import TrainerCallback
 
 from rubik.learning.sft.collator import CubeMaskingCollator
+from rubik.learning.sft.inference import lm_head_bypass, project_logits
 
 
 class MaskedEvalCallback(TrainerCallback):
@@ -39,28 +40,21 @@ class MaskedEvalCallback(TrainerCallback):
         sec_total = {"src": 0, "move": 0, "tgt": 0}
         # bypass the lm_head so the forward pass returns hidden states instead of
         # materializing the full (batch x seq x vocab) logits tensor
-        lm_head = model.get_output_embeddings()
-        orig_forward = lm_head.forward
-        lm_head.forward = lambda hidden, *args, **kwargs: hidden
-        try:
-            with torch.inference_mode():
-                dataloader = DataLoader(
-                    dataset=self.dataset,
-                    batch_size=self.batch_size,
-                    collate_fn=self.collator,
-                )
-                for batch in dataloader:
-                    input_ids = batch["input_ids"].to(model.device)
-                    attention_mask = batch["attention_mask"].to(model.device)
-                    labels = batch["labels"].to(model.device)
-                    hidden = model(input_ids=input_ids, attention_mask=attention_mask).logits
-                    mask = labels != -100
-                    logits = hidden[mask].to(lm_head.weight.dtype) @ lm_head.weight.T
-                    pred = logits.argmax(-1)
-                    correct += (pred == labels[mask]).sum().item()
-                    total += mask.sum().item()
-        finally:
-            lm_head.forward = orig_forward
+        with torch.inference_mode(), lm_head_bypass(model) as lm_head:
+            dataloader = DataLoader(
+                dataset=self.dataset,
+                batch_size=self.batch_size,
+                collate_fn=self.collator,
+            )
+            for batch in dataloader:
+                input_ids = batch["input_ids"].to(model.device)
+                attention_mask = batch["attention_mask"].to(model.device)
+                labels = batch["labels"].to(model.device)
+                hidden = model(input_ids=input_ids, attention_mask=attention_mask).logits
+                mask = labels != -100
+                pred = project_logits(hidden[mask], lm_head.weight).argmax(-1)
+                correct += (pred == labels[mask]).sum().item()
+                total += mask.sum().item()
 
         model.train()
         metrics = {"eval/masked_token_acc": correct / max(total, 1)}

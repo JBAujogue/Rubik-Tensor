@@ -171,3 +171,31 @@ def test_sample_moves(num_moves: int, cube_size: int, batch_size: int, seed: int
     moves_1 = sample_moves(num_moves=num_moves, cube_size=cube_size, batch_size=batch_size, seed=seed)
     moves_2 = sample_moves(num_moves=num_moves, cube_size=cube_size, batch_size=batch_size, seed=seed)
     assert torch.equal(moves_1, moves_2), f"'sample_moves' is non-deterministic: {moves_1} != {moves_2}"
+
+
+class TestMoveText:
+    @pytest.mark.parametrize(
+        "move, line",
+        [
+            ((0, 0, 0), "axis=X, slice=1, orientation=ZY"),
+            ((0, 2, 1), "axis=X, slice=3, orientation=YZ"),
+            ((1, 1, 0), "axis=Y, slice=2, orientation=XZ"),
+            ((2, 0, 1), "axis=Z, slice=1, orientation=XY"),
+        ],
+    )
+    def test_move_to_text(self, move, line):
+        from rubik.engine.action import move_to_text
+
+        assert move_to_text(torch.tensor(move)) == line
+
+    @pytest.mark.parametrize("axis", [0, 1, 2])
+    @pytest.mark.parametrize("slice_", [0, 1, 4])
+    @pytest.mark.parametrize("inverse", [0, 1])
+    def test_text_round_trip(self, axis, slice_, inverse):
+        from rubik.engine.action import move_to_text, moves_to_text, text_to_move, text_to_moves
+
+        move = torch.tensor([axis, slice_, inverse])
+        assert torch.equal(text_to_move(move_to_text(move)), move)
+        other = torch.tensor([axis, slice_, 1 - inverse])
+        moves = torch.stack([move, other])
+        assert torch.equal(text_to_moves(moves_to_text(moves)), moves)

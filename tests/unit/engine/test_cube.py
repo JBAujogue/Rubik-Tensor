@@ -131,6 +131,23 @@ class TestCube:
         repr = str(cube)
         assert len(repr), "__str__ method returns an empty representation"
 
+    def test__str__solved_cube_golden(self):
+        """
+        Test that __str__ renders the classic unfolded net of a solved 3x3 cube.
+        """
+        expected = (
+            "    UUU        \n"
+            "    UUU        \n"
+            "    UUU        \n"
+            "LLL FFF RRR BBB\n"
+            "LLL FFF RRR BBB\n"
+            "LLL FFF RRR BBB\n"
+            "    DDD        \n"
+            "    DDD        \n"
+            "    DDD        "
+        )
+        assert str(Cube(3)) == expected
+
     @pytest.mark.parametrize("cube_size", [3, 5, 8, 10])
     def test__str__content(self, cube_size: int):
         """
@@ -140,6 +157,17 @@ class TestCube:
         repr = str(cube)
         lens = {len(line) for line in repr.split("\n")}
         assert len(lens) == 1, f"'stringify' lines have variable length: {lens}"
+
+    @pytest.mark.parametrize("cube_size", [2, 3, 5])
+    def test__str__matches_to_grids(self, cube_size: int):
+        """
+        Test that __str__ renders exactly the stickers of to_grids (as a multiset).
+        """
+        cube = Cube(cube_size)
+        cube.scramble(num_moves=10, seed=0)
+        from_str = sorted(ch for ch in str(cube) if ch in "ULFRBD")
+        from_grids = sorted(ch for face in cube.to_grids()[0].values() for row in face for ch in row)
+        assert from_str == from_grids
 
 
 class TestToGrids:

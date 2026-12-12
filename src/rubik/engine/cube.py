@@ -91,30 +91,34 @@ class Cube:
         self.state = torch.gather(self.state, -1, perm)
         return
 
-    # TODO: use to_grids() here
-    def _stringify(self, index: int = 0) -> str:
-        """
-        Compute a string representation of the facelets of a cube.
-        """
-        size = (6, self.cube_size, self.cube_size, self.cube_size)
-        batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
-        batch = batch.to(device="cpu", dtype=torch.int64, copy=True).to_dense()
+    # display orientation of each face w.r.t. its raw boundary grid from to_grids():
+    # (letter, flip rows, flip cols) before transposing
+    _NET_LAYOUT = [
+        ("U", False, False),
+        ("L", False, True),
+        ("F", False, True),
+        ("R", True, True),
+        ("B", True, True),
+        ("D", False, True),
+    ]
 
-        n = self.cube_size - 1
-        face_indices = [
-            batch[0, :, :, n].transpose(0, 1),  # up
-            batch[1, 0, :, :].flip(1).transpose(0, 1),  # left
-            batch[2, :, n, :].flip(1).transpose(0, 1),  # front
-            batch[3, n, :, :].flip(0).flip(1).transpose(0, 1),  # right
-            batch[4, :, 0, :].flip(0).flip(1).transpose(0, 1),  # back
-            batch[5, :, :, 0].flip(1).transpose(0, 1),  # down
-        ]
-        face_colors = [[[self.colors[i - 1] for i in row] for row in face.tolist()] for face in face_indices]
+    def _net_str(self, grids: dict[tuple[str, str, int], list[list[str]]]) -> str:
+        """
+        Render one cube from its to_grids() output as an unfolded net of the six faces.
+        """
+        size = self.cube_size
+        space = " " * size
+        by_letter = {letter: grid for (letter, _, _), grid in grids.items()}
 
-        space = " " * self.cube_size
-        l1 = "\n".join(" ".join([space, "".join(row), space, space]) for row in face_colors[0])
-        l2 = "\n".join(" ".join("".join(face[i]) for face in face_colors[1:5]) for i in range(self.cube_size))
-        l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
+        def oriented(letter: str, flip_rows: bool, flip_cols: bool) -> list[list[str]]:
+            rows = by_letter[letter][::-1] if flip_rows else by_letter[letter]
+            rows = [row[::-1] if flip_cols else row for row in rows]
+            return [list(col) for col in zip(*rows, strict=True)]
+
+        up, left, front, right, back, down = (oriented(*face) for face in self._NET_LAYOUT)
+        l1 = "\n".join(" ".join([space, "".join(row), space, space]) for row in up)
+        l2 = "\n".join(" ".join("".join(face[i]) for face in (left, front, right, back)) for i in range(size))
+        l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in down)
         return "\n".join([l1, l2, l3])
 
     def to_grids(self) -> list[dict[tuple[str, str, int], list[list[str]]]]:
@@ -203,4 +207,4 @@ class Cube:
         """
         Compute a string representation of a batch of cubes.
         """
-        return "\n\n".join(self._stringify(index) for index in range(self.batch_size))
+        return "\n\n".join(self._net_str(grids) for grids in self.to_grids())

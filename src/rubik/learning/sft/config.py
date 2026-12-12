@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -38,11 +38,11 @@ class MaskingConfig(BaseConfig):
 
     def phase_at(self, epoch: float) -> "MaskingConfig":
         """Return the MaskingConfig for the phase active at the given epoch."""
-        phase = MaskingConfig(**{k: v for k, v in self.__dict__.items() if k != "curriculum"})
+        phase = replace(self, curriculum=[])
         for entry in self.curriculum:
             if epoch < entry["until_epoch"]:
                 overrides = {k: v for k, v in entry.items() if k != "until_epoch"}
-                phase = MaskingConfig(**{**phase.__dict__, **overrides, "curriculum": []})
+                phase = replace(phase, **overrides)
                 break
         return phase
 
@@ -113,13 +113,11 @@ class TrainingConfig(BaseConfig):
 
 @dataclass
 class EvalConfig(BaseConfig):
-    mask_text: str = "[MASK]"
     n: int = 200
     batch_size: int = 8
     eval_steps: int = 200
     eval_at_step_zero: bool = False
     max_depth: int = 20
-    cell_mask_prob: float = 0.15
     seed: int = 123
 
 

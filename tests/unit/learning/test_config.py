@@ -45,3 +45,14 @@ def test_unknown_top_level_key_rejected(tmp_path):
     bad["bogus"] = 1
     with pytest.raises(TypeError):
         TrainConfig.from_path(write_config(tmp_path, bad))
+
+
+def test_repo_conf_loads():
+    """The shipped conf/sft.yaml must always parse into TrainConfig."""
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[3]
+    cfg = TrainConfig.from_path(repo_root / "conf" / "sft.yaml")
+    assert cfg.data.cube_size == 3
+    assert cfg.masking.move_count_dist
+    assert cfg.model.dtype == "bfloat16"

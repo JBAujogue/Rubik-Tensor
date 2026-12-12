@@ -5,7 +5,7 @@ import torch
 from datasets import Dataset
 
 from rubik.engine import Cube
-from rubik.engine.action import sample_moves
+from rubik.engine.action import move_to_text, sample_moves
 
 TASK_PREFIX = (
     "Task: recover the facets and moves masked with '[MASK]'.\n"
@@ -44,25 +44,6 @@ def grids_to_text(
     return text, sticker_spans, face_groups
 
 
-def masked_grids_to_text(
-    grids: dict[tuple[str, str, int], list[list[str]]], masked: set[int], mask_text: str = MASK_TEXT
-) -> str:
-    """Render grids to prompt text, replacing masked sticker letters by mask_text."""
-    masked_grids = {}
-    k = 0
-    for key, grid in grids.items():
-        rows = []
-        for row in grid:
-            new_row = []
-            for ch in row:
-                new_row.append(mask_text if k in masked else ch)
-                k += 1
-            rows.append(new_row)
-        masked_grids[key] = rows
-    text, _, _ = grids_to_text(masked_grids)
-    return text
-
-
 def sections_to_text(
     src_grids: dict[tuple[str, str, int], list[list[str]]],
     moves: list[tuple[int, int, int]],
@@ -73,8 +54,6 @@ def sections_to_text(
     character span of every maskable unit: source stickers (+face groups), move lines,
     target stickers (+face groups).
     """
-    from rubik.engine.action import move_to_text
-
     text = TASK_PREFIX
     src_text, src_spans, src_groups = grids_to_text(src_grids, header="Source state:\n")
     text += src_text

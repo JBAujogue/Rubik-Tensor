@@ -60,7 +60,7 @@ def example_config_dict() -> dict:
         "model": {"pretrained_model_name_or_path": "Qwen/Qwen3.5-4B", "use_kernels": False, "device_map": "cuda:0"},
         "training": {"per_device_train_batch_size": 4, "num_train_epochs": 1.0, "bf16": False},
         "tracking": {"project": "test", "root": "artifacts/trackio"},
-        "eval": {"mask_text": "[MASK]", "n": 4, "eval_steps": 2, "eval_at_step_zero": True, "max_depth": 5, "seed": 1},
+        "eval": {"n": 4, "eval_steps": 2, "eval_at_step_zero": True, "max_depth": 5, "seed": 1},
     }
 
 

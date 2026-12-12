@@ -152,6 +152,19 @@ class Cube:
         self.history = self.history.to(device=device)
         return self
 
+    def facet_permutation(self, moves: torch.Tensor) -> torch.Tensor:
+        """
+        Return the facet permutation induced by moves, with size (B, F): perm[b, j] is the
+        0-based index of the source facet that ends up at target facet j in batch b.
+        """
+        n_facets = 6 * self.cube_size**2
+        tracker = Cube(cube_size=self.cube_size, batch_size=self.batch_size)
+        tracker.state = (
+            torch.arange(1, n_facets + 1, dtype=torch.int64).unsqueeze(0).expand(self.batch_size, -1).clone()
+        )
+        tracker.apply_moves(moves, history=None)
+        return tracker.state - 1
+
     def apply_moves(self, moves: torch.Tensor, history: Literal["reset", "update"] | None = None) -> None:
         """
         Randomly shuffle each cube of the batch by the supplied number of steps, and reset history of moves.

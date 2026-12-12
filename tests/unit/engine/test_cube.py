@@ -159,3 +159,25 @@ class TestToGrids:
         grid = cube.to_grids()[0]
         flat = [ch for face in grid.values() for row in face for ch in row]
         assert sorted(flat) == sorted([key[0] for key in grid for _ in range(cube_size**2)])
+
+
+class TestFacetPermutation:
+    @pytest.mark.parametrize("cube_size", [2, 3])
+    def test_permutation_matches_to_grids(self, cube_size):
+        from rubik.engine.action import sample_moves
+
+        cube = Cube(cube_size=cube_size, batch_size=1)
+        cube.scramble(num_moves=8, seed=0)
+        before = [ch for grid in cube.to_grids()[0].values() for row in grid for ch in row]
+        moves = sample_moves(num_moves=5, cube_size=cube_size, batch_size=1, seed=1)
+        perm = cube.facet_permutation(moves)[0]
+        cube.apply_moves(moves)
+        after = [ch for grid in cube.to_grids()[0].values() for row in grid for ch in row]
+        assert [before[p] for p in perm.tolist()] == after
+
+    def test_inverse_move_is_identity(self):
+        move = torch.tensor([[1, 2, 0]])
+        inv = torch.tensor([[1, 2, 1]])
+        cube = Cube(cube_size=3, batch_size=1)
+        perm = cube.facet_permutation(torch.cat([move, inv], dim=0).unsqueeze(0))[0]
+        assert torch.equal(perm, torch.arange(54))

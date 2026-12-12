@@ -50,6 +50,7 @@ def run_sft(config_path: str) -> None:
         tokenizer=tokenizer,
         cube_size=data_cfg.cube_size,
         max_depth=data_cfg.max_depth,
+        move_len_range=data_cfg.move_len_range,
         n_examples=data_cfg.train_size,
         outer_only=data_cfg.outer_only,
         seed=seed,
@@ -58,6 +59,7 @@ def run_sft(config_path: str) -> None:
         tokenizer=tokenizer,
         cube_size=data_cfg.cube_size,
         max_depth=data_cfg.max_depth,
+        move_len_range=data_cfg.move_len_range,
         n_examples=data_cfg.eval_size,
         outer_only=data_cfg.outer_only,
         seed=seed + 10**6,
@@ -68,9 +70,8 @@ def run_sft(config_path: str) -> None:
     collator = CubeMaskingCollator(
         mask_ids=mask_ids,
         pad_token_id=tokenizer.pad_token_id,
+        mask_cfg=mask_cfg,
         seed=seed,
-        cell_mask_prob=mask_cfg.cell_mask_prob,
-        face_mask_prob=mask_cfg.face_mask_prob,
     )
     trainer = SFTTrainer(
         model=model,
@@ -84,8 +85,7 @@ def run_sft(config_path: str) -> None:
         eval_dataset,
         mask_ids=mask_ids,
         pad_token_id=tokenizer.pad_token_id or 0,
-        cell_mask_prob=mask_cfg.cell_mask_prob,
-        face_mask_prob=mask_cfg.face_mask_prob,
+        mask_cfg=mask_cfg,
         eval_steps=cfg.eval.eval_steps,
         eval_at_step_zero=cfg.eval.eval_at_step_zero,
         batch_size=cfg.eval.batch_size,
@@ -106,7 +106,7 @@ def generate_run_name(task: str, config: TrainConfig) -> str:
         f"-{config.model.pretrained_model_name_or_path.split('/')[-1]}"
         f"-n{config.data.train_size}"
         f"-d{config.data.max_depth}"
-        f"-p{config.masking.cell_mask_prob}"
+        f"-p{config.masking.src_cell_mask_prob}"
         f"-{git_hash()}"
     )
 

@@ -12,8 +12,7 @@ class MaskedEvalCallback(TrainerCallback):
         dataset: Dataset,
         mask_ids: list[int],
         pad_token_id: int,
-        cell_mask_prob: float,
-        face_mask_prob: float,
+        mask_cfg,
         batch_size: int = 8,
         eval_steps: int = 200,
         eval_at_step_zero: bool = False,
@@ -22,8 +21,7 @@ class MaskedEvalCallback(TrainerCallback):
         self.collator = CubeMaskingCollator(
             mask_ids=mask_ids,
             pad_token_id=pad_token_id,
-            cell_mask_prob=cell_mask_prob,
-            face_mask_prob=face_mask_prob,
+            mask_cfg=mask_cfg,
             seed=123456,
         )
         self.batch_size = batch_size
@@ -44,6 +42,8 @@ class MaskedEvalCallback(TrainerCallback):
         model.eval()
         correct = 0
         total = 0
+        sec_correct = {"src": 0, "move": 0, "tgt": 0}
+        sec_total = {"src": 0, "move": 0, "tgt": 0}
         # bypass the lm_head so the forward pass returns hidden states instead of
         # materializing the full (batch x seq x vocab) logits tensor
         lm_head = model.get_output_embeddings()
@@ -70,7 +70,9 @@ class MaskedEvalCallback(TrainerCallback):
             lm_head.forward = orig_forward
 
         model.train()
-        acc = correct / max(total, 1)
+        metrics = {"eval/masked_token_acc": correct / max(total, 1)}
+        for name in ("src", "move", "tgt"):
+            metrics[f"eval/{name}_acc"] = sec_correct[name] / max(sec_total[name], 1)
         if self.trainer is not None:
-            self.trainer.log({"eval/masked_token_acc": acc})
+            self.trainer.log(metrics)
         return

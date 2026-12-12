@@ -10,20 +10,13 @@ class MaskedEvalCallback(TrainerCallback):
     def __init__(
         self,
         dataset: Dataset,
-        mask_ids: list[int],
-        pad_token_id: int,
-        mask_cfg,
+        collator: CubeMaskingCollator,
         batch_size: int = 8,
         eval_steps: int = 200,
         eval_at_step_zero: bool = False,
     ):
         self.dataset = dataset
-        self.collator = CubeMaskingCollator(
-            mask_ids=mask_ids,
-            pad_token_id=pad_token_id,
-            mask_cfg=mask_cfg,
-            seed=123456,
-        )
+        self.collator = collator
         self.batch_size = batch_size
         self.eval_steps = eval_steps
         self.eval_at_step_zero = eval_at_step_zero
@@ -75,4 +68,17 @@ class MaskedEvalCallback(TrainerCallback):
             metrics[f"eval/{name}_acc"] = sec_correct[name] / max(sec_total[name], 1)
         if self.trainer is not None:
             self.trainer.log(metrics)
+        return
+
+
+class MaskCurriculumCallback(TrainerCallback):
+    """Swap the collator's mask_cfg at epoch boundaries according to mask_cfg.curriculum."""
+
+    def __init__(self, collator: CubeMaskingCollator, base_mask_cfg):
+        self.collator = collator
+        self.base_mask_cfg = base_mask_cfg
+
+    def on_epoch_end(self, args, state, control, **kwargs) -> None:
+        if self.base_mask_cfg.curriculum:
+            self.collator.mask_cfg = self.base_mask_cfg.phase_at(state.epoch)
         return

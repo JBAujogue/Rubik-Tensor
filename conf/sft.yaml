@@ -19,6 +19,10 @@ masking:
   move_mask_prob: 0.1
   move_all_mask_prob: 0.0
   move_count_dist: {0: 0.7, 1: 0.25, 2: 0.05}
+  # optional curriculum over epochs, e.g. start gentle on moves, then mask more:
+  # curriculum:
+  #   - {until_epoch: 1.0, move_mask_prob: 0.0, move_count_dist: {0: 1.0}}
+  #   - {until_epoch: 2.0, move_mask_prob: 0.2, move_count_dist: {0: 0.6, 1: 0.3, 2: 0.1}}
 
 lora:
   r: 16

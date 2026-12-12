@@ -33,6 +33,18 @@ class MaskingConfig(BaseConfig):
     move_mask_prob: float = 0.1
     move_all_mask_prob: float = 0.0
     move_count_dist: dict = field(default_factory=lambda: {0: 0.7, 1: 0.25, 2: 0.05})
+    # optional curriculum: list of {"until_epoch": float, **masking overrides}, applied in order
+    curriculum: list = field(default_factory=list)
+
+    def phase_at(self, epoch: float) -> "MaskingConfig":
+        """Return the MaskingConfig for the phase active at the given epoch."""
+        phase = MaskingConfig(**{k: v for k, v in self.__dict__.items() if k != "curriculum"})
+        for entry in self.curriculum:
+            if epoch < entry["until_epoch"]:
+                overrides = {k: v for k, v in entry.items() if k != "until_epoch"}
+                phase = MaskingConfig(**{**phase.__dict__, **overrides, "curriculum": []})
+                break
+        return phase
 
     def __post_init__(self):
         probs = [
@@ -49,6 +61,11 @@ class MaskingConfig(BaseConfig):
             raise ValueError("masking probabilities must be in [0, 1]")
         if abs(sum(self.move_count_dist.values()) - 1.0) > 1e-6 or any(k < 0 for k in self.move_count_dist):
             raise ValueError("move_count_dist must be a distribution over non-negative counts")
+        last = 0.0
+        for entry in self.curriculum:
+            if "until_epoch" not in entry or entry["until_epoch"] <= last:
+                raise ValueError("curriculum entries need increasing 'until_epoch'")
+            last = entry["until_epoch"]
 
 
 @dataclass

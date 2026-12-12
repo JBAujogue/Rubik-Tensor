@@ -7,7 +7,7 @@ from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from trl import SFTConfig, SFTTrainer
 
-from rubik.learning.sft.callback import MaskedEvalCallback
+from rubik.learning.sft.callback import MaskCurriculumCallback, MaskedEvalCallback
 from rubik.learning.sft.collator import CubeMaskingCollator
 from rubik.learning.sft.config import TrainConfig
 from rubik.learning.sft.data import generate_dataset
@@ -83,15 +83,14 @@ def run_sft(config_path: str) -> None:
     )
     callback = MaskedEvalCallback(
         eval_dataset,
-        mask_ids=mask_ids,
-        pad_token_id=tokenizer.pad_token_id or 0,
-        mask_cfg=mask_cfg,
+        collator=collator,
         eval_steps=cfg.eval.eval_steps,
         eval_at_step_zero=cfg.eval.eval_at_step_zero,
         batch_size=cfg.eval.batch_size,
     )
     callback.trainer = trainer
     trainer.add_callback(callback)
+    trainer.add_callback(MaskCurriculumCallback(collator, mask_cfg))
 
     # train and save tokenizer and model
     trainer.train()

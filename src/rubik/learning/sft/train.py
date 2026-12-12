@@ -80,12 +80,11 @@ def run_sft(config_path: str) -> None:
         peft_config=lora_config,
         processing_class=tokenizer,
     )
-    # TODO: eval events blow up the GPU ram
     callback = MaskedEvalCallback(
         eval_dataset,
         mask_token_id=mask_id,
         pad_token_id=tokenizer.pad_token_id or 0,
-        mlm_prob=mask_cfg.mlm_prob,
+        cell_mask_prob=mask_cfg.cell_mask_prob,
         face_mask_prob=mask_cfg.face_mask_prob,
         eval_steps=cfg.eval.eval_steps,
         eval_at_step_zero=cfg.eval.eval_at_step_zero,
@@ -107,7 +106,7 @@ def generate_run_name(task: str, config: TrainConfig) -> str:
         f"-{config.model.pretrained_model_name_or_path.split('/')[-1]}"
         f"-n{config.data.train_size}"
         f"-d{config.data.max_depth}"
-        f"-p{config.masking.mlm_prob}"
+        f"-p{config.masking.cell_mask_prob}"
         f"-{git_hash()}"
     )
 

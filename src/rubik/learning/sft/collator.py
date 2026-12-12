@@ -10,13 +10,13 @@ class CubeMaskingCollator:
         self,
         mask_token_id: int,
         pad_token_id: int,
-        mlm_prob: float = 0.25,
-        face_mask_prob: float = 0.05,
+        cell_mask_prob: float,
+        face_mask_prob: float,
         seed: int = 0,
     ):
         self.mask_id = mask_token_id
         self.pad_id = pad_token_id
-        self.mlm_prob = mlm_prob
+        self.cell_mask_prob = cell_mask_prob
         self.face_mask_prob = face_mask_prob
         self.rng = random.Random(seed)
 
@@ -37,7 +37,7 @@ class CubeMaskingCollator:
 
             for s, e in f["sticker_spans"]:
                 for i in range(s, e):
-                    if i not in masked and self.rng.random() < self.mlm_prob:
+                    if i not in masked and self.rng.random() < self.cell_mask_prob:
                         labels[i] = ids[i]
                         ids[i] = self.mask_id
 

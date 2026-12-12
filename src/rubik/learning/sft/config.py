@@ -22,7 +22,7 @@ class DataConfig(BaseConfig):
 
 @dataclass
 class MaskingConfig(BaseConfig):
-    mlm_prob: float = 0.25
+    cell_mask_prob: float = 0.15
     face_mask_prob: float = 0.05
 
 
@@ -76,7 +76,7 @@ class EvalConfig(BaseConfig):
     eval_steps: int = 200
     eval_at_step_zero: bool = False
     max_depth: int = 20
-    mlm_prob: float = 0.25
+    cell_mask_prob: float = 0.15
     seed: int = 123
 
 

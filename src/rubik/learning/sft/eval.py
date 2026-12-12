@@ -34,7 +34,7 @@ def run_eval(config_path: str) -> None:
         collator = CubeMaskingCollator(
             mask_token_id=tokenizer.convert_tokens_to_ids("[MASK]"),
             pad_token_id=tokenizer.pad_token_id or 0,
-            mlm_prob=eval_config.mlm_prob,
+            cell_mask_prob=eval_config.cell_mask_prob,
             face_mask_prob=0.0,
             seed=rng.randint(0, 10**9),
         )

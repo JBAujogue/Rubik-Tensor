@@ -12,9 +12,9 @@ class MaskedEvalCallback(TrainerCallback):
         dataset: Dataset,
         mask_token_id: int,
         pad_token_id: int,
-        mlm_prob: float,
-        face_mask_prob: float = 0.0,
-        batch_size: int = 32,
+        cell_mask_prob: float,
+        face_mask_prob: float,
+        batch_size: int = 8,
         eval_steps: int = 200,
         eval_at_step_zero: bool = False,
     ):
@@ -22,7 +22,7 @@ class MaskedEvalCallback(TrainerCallback):
         self.collator = CubeMaskingCollator(
             mask_token_id=mask_token_id,
             pad_token_id=pad_token_id,
-            mlm_prob=mlm_prob,
+            cell_mask_prob=cell_mask_prob,
             face_mask_prob=face_mask_prob,
             seed=123456,
         )

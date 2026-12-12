@@ -6,9 +6,15 @@ from rubik.engine.action import (
     build_move_indices_from_coordinates,
     build_moves_from_expr,
     build_permutation_table,
+    gather,
     sample_moves,
 )
-from rubik.engine.state import build_cube_tensor
+from rubik.engine.state import (
+    build_cube_tensor,
+    dense_to_sparse_cube,
+    get_cube_boundary,
+    sparse_to_dense_cube,
+)
 
 
 class Cube:
@@ -27,8 +33,9 @@ class Cube:
     # Notations:
     # B = batch_size
     # N = number of moves
-    # F = 6*(cube_size**2) = total number of facets
-    # C = 6*cube_size = total number of elementary moves (3 dims * cube_size slices * 2 orientation)
+    # S = cube_size
+    # F = 6*(S**2) = total number of facets
+    # C = 6*S = total number of elementary moves (3 dims * S slices * 2 orientation)
 
     def __init__(self, cube_size: int, batch_size: int = 1):
         """
@@ -39,8 +46,7 @@ class Cube:
         if batch_size < 1:
             raise ValueError(f"Batch size must be >= 1, got {batch_size}")
 
-        dense_cubes = build_cube_tensor(cube_size=cube_size, batch_size=batch_size)
-        sparse_cubes = [cube.to_sparse() for cube in dense_cubes]
+        cube = build_cube_tensor(cube_size=cube_size, batch_size=batch_size)
 
         # static
         self.cube_size = cube_size
@@ -48,8 +54,7 @@ class Cube:
         self.colors = list("ULFRBD")
 
         # dynamic
-        self.coord = torch.stack([c.indices() for c in sparse_cubes])  # (B, 4, F)
-        self.state = torch.stack([c.values() for c in sparse_cubes])  # (B, F)
+        self.coord, self.state = dense_to_sparse_cube(cube)
         self.history = torch.empty((batch_size, 0, 3), dtype=torch.int64)  # (B, N, 3)
         self.actions = build_permutation_table(cube_size)  # (C, F)
 
@@ -112,25 +117,16 @@ class Cube:
         l3 = "\n".join(" ".join((space, "".join(row), space, space)) for row in face_colors[-1])
         return "\n".join([l1, l2, l3])
 
-    def to_grids(self, index: int = 0) -> dict[tuple[str, str, int], list[list[str]]]:
+    def to_grids(self) -> list[dict[tuple[str, str, int], list[list[str]]]]:
         """
         Return the six faces of a cube in the batch as grids of color letters,
         each a 2D grid defined by a slice 'axis=v', axis=X, Y or Z and v=0 or cube_size.
         Each grid carries the triple (color, axis, v) as key of the returned dict.
         """
-        size = (6, self.cube_size, self.cube_size, self.cube_size)
-        batch = torch.sparse_coo_tensor(indices=self.coord[index], values=self.state[index], size=size)
-        batch = batch.to(device="cpu", dtype=torch.int64, copy=True).to_dense()
+        cubes = sparse_to_dense_cube(indices=self.coord, values=self.state, cube_size=self.cube_size)
+        boundaries = get_cube_boundary(cubes).to(device="cpu")  # (B, 6, S, S)
 
         n = self.cube_size - 1
-        faces = [
-            batch[0, :, :, n],  # up
-            batch[1, 0, :, :],  # left
-            batch[2, :, n, :],  # front
-            batch[3, n, :, :],  # right
-            batch[4, :, 0, :],  # back
-            batch[5, :, :, 0],  # down
-        ]
         colors = self.colors
         coords = [
             (colors[0], "Z", n),
@@ -141,7 +137,10 @@ class Cube:
             (colors[5], "Z", 0),
         ]
         palette = dict(enumerate(self.colors))
-        return {c: [[palette[j - 1] for j in row] for row in faces[i].tolist()] for i, c in enumerate(coords)}
+        return [
+            {c: [[palette[j - 1] for j in row] for row in boundary[i].tolist()] for i, c in enumerate(coords)}
+            for boundary in boundaries
+        ]
 
     def to(self, device: str | torch.device) -> Self:
         """
@@ -192,14 +191,3 @@ class Cube:
         Compute a string representation of a batch of cubes.
         """
         return "\n\n".join(self._stringify(index) for index in range(self.batch_size))
-
-
-def gather(tensor: torch.Tensor, dim: int = 0) -> torch.Tensor:
-    """
-    Sequential gathering of a tensor along dim, squeezing the dim.
-    """
-    tensor = tensor.moveaxis(dim, 0)
-    result = tensor[0]
-    for i in range(1, tensor.shape[0]):
-        result = torch.gather(result, dim=-1, index=tensor[i])
-    return result

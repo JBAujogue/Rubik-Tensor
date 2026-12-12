@@ -38,7 +38,7 @@ def run_eval(config_path: str) -> None:
             face_mask_prob=0.0,
             seed=rng.randint(0, 10**9),
         )
-        batch = collator([make_example(tokenizer, cube.to_grids(0))])
+        batch = collator([make_example(tokenizer, cube.to_grids()[0])])
 
         with torch.no_grad():
             logits = model(

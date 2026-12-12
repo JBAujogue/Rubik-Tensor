@@ -94,7 +94,7 @@ def generate_dataset(
         cube.scramble(num_moves=num_moves, seed=seed + done, outer_only=outer_only)
 
         # collect each cube's grid of facets
-        examples += [make_example(tokenizer, cube.to_grids(i)) for i in range(batch_size)]
+        examples += [make_example(tokenizer, grid) for grid in cube.to_grids()]
         done += batch_size
 
     return Dataset.from_list(examples)

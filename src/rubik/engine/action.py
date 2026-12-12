@@ -155,3 +155,14 @@ def sample_moves(num_moves: int, cube_size: int, batch_size: int = 1, seed: int 
     slices = rng.choice([0, cube_size - 1], size=size) if outer_only else rng.integers(0, cube_size, size=size)
     orients = rng.integers(0, 2, size=size)
     return torch.tensor(np.stack([axes, slices, orients]), dtype=torch.int64).moveaxis(0, -1)
+
+
+def gather(tensor: torch.Tensor, dim: int = 0) -> torch.Tensor:
+    """
+    Sequential gathering of a tensor along dim, squeezing the dim.
+    """
+    tensor = tensor.moveaxis(dim, 0)
+    result = tensor[0]
+    for i in range(1, tensor.shape[0]):
+        result = torch.gather(result, dim=-1, index=tensor[i])
+    return result

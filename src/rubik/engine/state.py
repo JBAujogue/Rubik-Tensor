@@ -16,6 +16,55 @@ def build_cube_tensor(cube_size: int, batch_size: int = 1) -> torch.Tensor:
     return tensor.repeat([batch_size] + [1] * tensor.dim())
 
 
+def dense_to_sparse_cube(tensor: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """
+    Convert a dense 5D tensor with size (B, 6, S, S, S) into a tensor of indices
+    with size (B, 4, F) and of values with size (B, F).
+    """
+    sparse = [slice.to_sparse() for slice in tensor]
+    indices = torch.stack([c.indices() for c in sparse])  # (B, 4, F)
+    values = torch.stack([c.values() for c in sparse])  # (B, F)
+    return indices, values
+
+
+def sparse_to_dense_cube(indices: torch.Tensor, values: torch.Tensor, cube_size: int) -> torch.Tensor:
+    """
+    Convert a tensor of indices with size (B, 4, F) and of values with size (B, F)
+    to a dense 5D tensor with size (B, 6, S, S, S).
+    """
+    size = (6, cube_size, cube_size, cube_size)
+    return torch.stack(
+        [
+            torch.sparse_coo_tensor(
+                indices=indices[i],
+                values=values[i],
+                dtype=torch.int64,
+                size=size,
+            ).to_dense()
+            for i in range(indices.shape[0])
+        ]
+    )
+
+
+def get_cube_boundary(tensor: torch.Tensor) -> torch.Tensor:
+    """
+    Convert a dense 5D tensor with size (B, 6, S, S, S) into a 4D boundary tensor
+    with size (B, 6, S, S).
+    """
+    n = tensor.shape[-1]
+    return torch.stack(
+        tensors=[
+            tensor[:, 0, :, :, n],  # up
+            tensor[:, 1, 0, :, :],  # left
+            tensor[:, 2, :, n, :],  # front
+            tensor[:, 3, n, :, :],  # right
+            tensor[:, 4, :, 0, :],  # back
+            tensor[:, 5, :, :, 0],  # down
+        ],
+        dim=1,
+    )
+
+
 def build_permutation_matrix(cube_size: int, perm: str) -> torch.Tensor:
     """
     Convert a permutation sting into a sparse 2D matrix.

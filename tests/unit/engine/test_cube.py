@@ -156,6 +156,6 @@ class TestToGrids:
     def test_scramble_preserves_sticker_multiset(self, cube_size: int):
         cube = Cube(cube_size=cube_size, batch_size=1)
         cube.scramble(num_moves=10, seed=0)
-        grids = cube.to_grids(0)
-        flat = [ch for grid in grids.values() for row in grid for ch in row]
-        assert sorted(flat) == sorted([key[0] for key in grids for _ in range(cube_size**2)])
+        grid = cube.to_grids()[0]
+        flat = [ch for face in grid.values() for row in face for ch in row]
+        assert sorted(flat) == sorted([key[0] for key in grid for _ in range(cube_size**2)])

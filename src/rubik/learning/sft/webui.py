@@ -14,7 +14,9 @@ MASK_STATE = 7  # display-only state value; plot.py maps state-1=6 to black
 
 
 def predict_masked(model, tokenizer, text: str, mask_id: int) -> dict[int, str]:
-    """Run the model on a masked prompt; return {mask_rank: predicted_letter}."""
+    """
+    Run the model on a masked prompt; return {mask_rank: predicted_letter}.
+    """
     enc = tokenizer(text, add_special_tokens=False, return_tensors="pt")
     ids = enc["input_ids"]
     mask_positions = [i for i, t in enumerate(ids[0].tolist()) if t == mask_id]

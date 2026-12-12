@@ -3,7 +3,7 @@ from datasets import Dataset
 from torch.utils.data import DataLoader
 from transformers import TrainerCallback
 
-from rubik.learning.sft.collator import CubeMaskingCollator
+from rubik.learning.sft.collator import MOVE, SRC, TGT, CubeMaskingCollator
 from rubik.learning.sft.inference import lm_head_bypass, project_logits
 
 
@@ -50,11 +50,17 @@ class MaskedEvalCallback(TrainerCallback):
                 input_ids = batch["input_ids"].to(model.device)
                 attention_mask = batch["attention_mask"].to(model.device)
                 labels = batch["labels"].to(model.device)
+                section = batch["section"].to(model.device)
                 hidden = model(input_ids=input_ids, attention_mask=attention_mask).logits
                 mask = labels != -100
                 pred = project_logits(hidden[mask], lm_head.weight).argmax(-1)
                 correct += (pred == labels[mask]).sum().item()
                 total += mask.sum().item()
+                sec_of_masked = section[mask]
+                for name, code in (("src", SRC), ("move", MOVE), ("tgt", TGT)):
+                    sel = sec_of_masked == code
+                    sec_correct[name] += (pred[sel] == labels[mask][sel]).sum().item()
+                    sec_total[name] += sel.sum().item()
 
         model.train()
         metrics = {"eval/masked_token_acc": correct / max(total, 1)}

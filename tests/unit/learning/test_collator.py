@@ -1,23 +1,9 @@
 import pytest
 import torch
+from tests.unit.helpers import make_sft_example
 
-from rubik.engine import Cube
-from rubik.engine.action import sample_moves
 from rubik.learning.sft.collator import MOVE, SRC, CubeMaskingCollator
 from rubik.learning.sft.config import MaskingConfig
-from rubik.learning.sft.data import make_example
-
-
-def make_example_for(tiny_tokenizer, cube_size=3, seed=0):
-    cube = Cube(cube_size=cube_size, batch_size=1)
-    cube.scramble(num_moves=4, seed=seed)
-    src = cube.to_grids()[0]
-    moves = sample_moves(num_moves=3, cube_size=cube_size, batch_size=1, seed=seed + 1)
-    perm = cube.facet_permutation(moves)[0].tolist()
-    cube.apply_moves(moves, history="update")
-    ex = make_example(tiny_tokenizer, src, moves[0].tolist(), cube.to_grids()[0])
-    ex["perm"] = perm
-    return ex
 
 
 def mask_cfg(**kw):
@@ -37,7 +23,7 @@ def mask_cfg(**kw):
 
 
 def collate_one(tiny_tokenizer, mask_ids, cfg, seed=0):
-    ex = make_example_for(tiny_tokenizer, seed=seed)
+    ex = make_sft_example(tiny_tokenizer, seed=seed)
     collator = CubeMaskingCollator(mask_ids=mask_ids, pad_token_id=0, mask_cfg=cfg, seed=seed)
     return collator([ex]), ex
 
@@ -87,8 +73,8 @@ def test_deterministic_per_seed(tiny_tokenizer, mask_ids, seed):
 
 
 def test_padding_and_attention_mask(tiny_tokenizer, mask_ids):
-    ex_short = make_example_for(tiny_tokenizer, cube_size=2, seed=0)
-    ex_long = make_example_for(tiny_tokenizer, cube_size=3, seed=1)
+    ex_short = make_sft_example(tiny_tokenizer, cube_size=2, seed=0)
+    ex_long = make_sft_example(tiny_tokenizer, cube_size=3, seed=1)
     collator = CubeMaskingCollator(mask_ids=mask_ids, pad_token_id=0, mask_cfg=mask_cfg(), seed=0)
     batch = collator([ex_short, ex_long])
     assert batch["input_ids"].shape == batch["labels"].shape == batch["section"].shape

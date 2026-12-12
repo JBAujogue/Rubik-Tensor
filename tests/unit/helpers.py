@@ -31,6 +31,22 @@ def solved_cube(cube_size: int) -> Cube:
     return Cube(cube_size=cube_size, batch_size=1)
 
 
+def make_sft_example(tokenizer, cube_size: int = 3, seed: int = 0) -> dict:
+    """One (source, moves, target) example with its facet permutation, ready for the collator."""
+    from rubik.engine.action import sample_moves
+    from rubik.learning.sft.data import make_example
+
+    cube = Cube(cube_size=cube_size, batch_size=1)
+    cube.scramble(num_moves=4, seed=seed)
+    src = cube.to_grids()[0]
+    moves = sample_moves(num_moves=3, cube_size=cube_size, batch_size=1, seed=seed + 1)
+    perm = cube.facet_permutation(moves)[0].tolist()
+    cube.apply_moves(moves, history="update")
+    ex = make_example(tokenizer, src, moves[0].tolist(), cube.to_grids()[0])
+    ex["perm"] = perm
+    return ex
+
+
 def example_config_dict() -> dict:
     """Minimal valid config dict mirroring conf/sft.yaml structure."""
     return {

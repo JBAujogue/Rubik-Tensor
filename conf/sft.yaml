@@ -1,15 +1,15 @@
-out: artifacts/checkpoints/debug-20261211
+out: artifacts/checkpoints/debug-20261212
 seed: 0
 
 data:
-  train_size: 500
+  train_size: 5000
   eval_size: 256
   cube_size: 3
-  max_depth: 20
+  max_depth: 5
   outer_only: false
 
 masking:
-  mlm_prob: 0.15
+  cell_mask_prob: 0.15
   face_mask_prob: 0.05
 
 lora:
@@ -20,7 +20,7 @@ lora:
 
 # model.name + remaining keys are passed to AutoModelForCausalLM.from_pretrained
 model:
-  pretrained_model_name_or_path: Qwen/Qwen3.5-4B
+  pretrained_model_name_or_path: Qwen/Qwen3.5-0.8B
   use_kernels: false
   dtype: bfloat16
   device_map: cuda:0
@@ -28,20 +28,20 @@ model:
 
 # kwargs for trl.SFTConfig (names must match SFTConfig params exactly)
 training:
-  per_device_train_batch_size: 24
-  gradient_accumulation_steps: 2
+  per_device_train_batch_size: 64
+  gradient_accumulation_steps: 1
   activation_checkpointing: true
   optim: paged_adamw_8bit
   learning_rate: 1.0e-4
   lr_scheduler_type: cosine
-  warmup_steps: 0.03  # float in [0,1) = ratio of total steps (transformers v5)
+  warmup_steps: 0.1
   max_length: 1024
   packing: false
   length_column_name: length
   bf16: true
-  use_liger_kernel: false  # liger-kernel is linux-only; set true on WSL/Linux
+  use_liger_kernel: false  # linux-only
   num_train_epochs: 2.0
-  logging_steps: 20
+  logging_steps: 5
   save_strategy: epoch
   report_to: trackio
 
@@ -52,8 +52,8 @@ tracking:
 eval:
   n: 20
   batch_size: 8
-  eval_steps: 2
-  eval_at_step_zero: false  # set true to also log masked-token acc before training starts
-  max_depth: 20
-  mlm_prob: 0.25
+  eval_steps: 10
+  eval_at_step_zero: true
+  max_depth: 5
+  cell_mask_prob: 0.25
   seed: 123

@@ -10,8 +10,15 @@ data:
 
 masking:
   mask_text: "[MASK]"
-  cell_mask_prob: 0.15
-  face_mask_prob: 0.05
+  src_cell_mask_prob: 0.15
+  src_face_mask_prob: 0.05
+  src_all_mask_prob: 0.0
+  tgt_cell_mask_prob: 0.15
+  tgt_face_mask_prob: 0.05
+  tgt_all_mask_prob: 0.0
+  move_mask_prob: 0.1
+  move_all_mask_prob: 0.0
+  move_count_dist: {0: 0.7, 1: 0.25, 2: 0.05}
 
 lora:
   r: 16

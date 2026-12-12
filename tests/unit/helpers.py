@@ -33,13 +33,31 @@ def example_config_dict() -> dict:
     return {
         "out": "artifacts/checkpoints/test-out",
         "seed": 0,
-        "data": {"train_size": 8, "eval_size": 4, "cube_size": 3, "max_depth": 5, "outer_only": False},
-        "masking": {"cell_mask_prob": 0.25, "face_mask_prob": 0.05},
+        "data": {
+            "train_size": 8,
+            "eval_size": 4,
+            "cube_size": 3,
+            "max_depth": 5,
+            "move_len_range": [1, 4],
+            "outer_only": False,
+        },
+        "masking": {
+            "mask_text": "[MASK]",
+            "src_cell_mask_prob": 0.15,
+            "src_face_mask_prob": 0.05,
+            "src_all_mask_prob": 0.0,
+            "tgt_cell_mask_prob": 0.15,
+            "tgt_face_mask_prob": 0.05,
+            "tgt_all_mask_prob": 0.0,
+            "move_mask_prob": 0.1,
+            "move_all_mask_prob": 0.0,
+            "move_count_dist": {0: 0.7, 1: 0.3},
+        },
         "lora": {"r": 4, "lora_alpha": 8, "lora_dropout": 0.0, "target_modules": ["q_proj", "v_proj"]},
         "model": {"pretrained_model_name_or_path": "Qwen/Qwen3.5-4B", "use_kernels": False, "device_map": "cuda:0"},
         "training": {"per_device_train_batch_size": 4, "num_train_epochs": 1.0, "bf16": False},
         "tracking": {"project": "test", "root": "artifacts/trackio"},
-        "eval": {"n": 4, "eval_steps": 2, "eval_at_step_zero": True, "max_depth": 5, "cell_mask_prob": 0.25, "seed": 1},
+        "eval": {"mask_text": "[MASK]", "n": 4, "eval_steps": 2, "eval_at_step_zero": True, "max_depth": 5, "seed": 1},
     }
 
 

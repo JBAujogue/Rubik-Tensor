@@ -17,14 +17,38 @@ class DataConfig(BaseConfig):
     eval_size: int = 256
     cube_size: int = 3
     max_depth: int = 20
+    move_len_range: list = field(default_factory=lambda: [1, 10])
     outer_only: bool = False
 
 
 @dataclass
 class MaskingConfig(BaseConfig):
     mask_text: str = "[MASK]"  # encoded with the base vocab (may split into several tokens); NOT added to the vocab
-    cell_mask_prob: float = 0.15
-    face_mask_prob: float = 0.05
+    src_cell_mask_prob: float = 0.15
+    src_face_mask_prob: float = 0.05
+    src_all_mask_prob: float = 0.0
+    tgt_cell_mask_prob: float = 0.15
+    tgt_face_mask_prob: float = 0.05
+    tgt_all_mask_prob: float = 0.0
+    move_mask_prob: float = 0.1
+    move_all_mask_prob: float = 0.0
+    move_count_dist: dict = field(default_factory=lambda: {0: 0.7, 1: 0.25, 2: 0.05})
+
+    def __post_init__(self):
+        probs = [
+            self.src_cell_mask_prob,
+            self.src_face_mask_prob,
+            self.src_all_mask_prob,
+            self.tgt_cell_mask_prob,
+            self.tgt_face_mask_prob,
+            self.tgt_all_mask_prob,
+            self.move_mask_prob,
+            self.move_all_mask_prob,
+        ]
+        if any(not 0.0 <= p <= 1.0 for p in probs):
+            raise ValueError("masking probabilities must be in [0, 1]")
+        if abs(sum(self.move_count_dist.values()) - 1.0) > 1e-6 or any(k < 0 for k in self.move_count_dist):
+            raise ValueError("move_count_dist must be a distribution over non-negative counts")
 
 
 @dataclass

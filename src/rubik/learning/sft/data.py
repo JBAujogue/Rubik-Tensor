@@ -5,8 +5,8 @@ from datasets import Dataset
 
 from rubik.engine import Cube
 
-TASK_PREFIX = "Task: recover the masked stickers of the rubik cube NxNxN of a 3d space (X, Y, Z).\n"
 MASK_TEXT = "[MASK]"
+TASK_PREFIX = f"Task: recover the stickers masked with '{MASK_TEXT}' of the NxNxN rubik cube of a 3d space (X, Y, Z).\n"
 
 
 def masked_grids_to_text(

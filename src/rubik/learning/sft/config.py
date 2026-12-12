@@ -22,6 +22,7 @@ class DataConfig(BaseConfig):
 
 @dataclass
 class MaskingConfig(BaseConfig):
+    mask_text: str = "[MASK]"  # encoded with the base vocab (may split into several tokens); NOT added to the vocab
     cell_mask_prob: float = 0.15
     face_mask_prob: float = 0.05
 
@@ -71,6 +72,7 @@ class TrainingConfig(BaseConfig):
 
 @dataclass
 class EvalConfig(BaseConfig):
+    mask_text: str = "[MASK]"
     n: int = 200
     batch_size: int = 8
     eval_steps: int = 200

@@ -9,8 +9,8 @@ def tiny_tokenizer():
 
 
 @pytest.fixture(scope="session")
-def mask_token_id(tiny_tokenizer):
-    return tiny_tokenizer.convert_tokens_to_ids("[MASK]")
+def mask_ids(tiny_tokenizer):
+    return tiny_tokenizer.encode("[MASK]", add_special_tokens=False)
 
 
 @pytest.fixture(params=[2, 3, 4], ids=lambda s: f"size{s}")

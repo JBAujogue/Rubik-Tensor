@@ -59,7 +59,7 @@ def render(cube: Cube, size: int, selected: set[int] | None = None):
 
 def app(config_path: str = "conf/sft.yaml", server_port: int = 7861):
     cfg, tok, model = load_model_and_tokenizer(config_path)
-    mask_id = tok.convert_tokens_to_ids("[MASK]")
+    mask_ids = tok.encode(cfg.masking.mask_text, add_special_tokens=False)
     size = cfg.data.cube_size
     n_stickers = 6 * size**2
 
@@ -82,9 +82,9 @@ def app(config_path: str = "conf/sft.yaml", server_port: int = 7861):
         return base, [], render(base, size), *variants, None
 
     def unmask(base, selected):
-        grids = base.to_grids(0)
+        grids = base.to_grids()[0]
         text = masked_grids_to_text(grids, set(selected))
-        preds = predict_masked(model, tok, text, mask_id)
+        preds = predict_masked(model, tok, text, mask_ids)
         right = Cube(cube_size=size, batch_size=1)
         right.coord = base.coord.clone()
         state = base.state.clone()

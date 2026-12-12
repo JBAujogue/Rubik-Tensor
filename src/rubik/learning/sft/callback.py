@@ -10,7 +10,7 @@ class MaskedEvalCallback(TrainerCallback):
     def __init__(
         self,
         dataset: Dataset,
-        mask_token_id: int,
+        mask_ids: list[int],
         pad_token_id: int,
         cell_mask_prob: float,
         face_mask_prob: float,
@@ -20,7 +20,7 @@ class MaskedEvalCallback(TrainerCallback):
     ):
         self.dataset = dataset
         self.collator = CubeMaskingCollator(
-            mask_token_id=mask_token_id,
+            mask_ids=mask_ids,
             pad_token_id=pad_token_id,
             cell_mask_prob=cell_mask_prob,
             face_mask_prob=face_mask_prob,

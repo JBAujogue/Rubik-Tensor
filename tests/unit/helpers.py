@@ -21,7 +21,7 @@ def build_tiny_tokenizer() -> PreTrainedTokenizerFast:
 
 def solved_grids(cube_size: int) -> dict:
     """Grids of a solved cube, keyed like Cube.to_grids (color, axis, v)."""
-    return Cube(cube_size=cube_size, batch_size=1).to_grids(0)
+    return Cube(cube_size=cube_size, batch_size=1).to_grids()[0]
 
 
 def solved_cube(cube_size: int) -> Cube:

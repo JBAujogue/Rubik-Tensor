@@ -32,9 +32,9 @@ def run_sft(config_path: str) -> None:
 
     # load tokenizer
     tokenizer = AutoTokenizer.from_pretrained(cfg.model.pretrained_model_name_or_path)
-    if "[MASK]" not in tokenizer.get_vocab():
-        tokenizer.add_special_tokens({"additional_special_tokens": ["[MASK]"]})
-    mask_id = tokenizer.convert_tokens_to_ids("[MASK]")
+    # the mask expression is encoded with the base vocab (possibly several tokens);
+    # nothing is added to the vocabulary, so no embedding resize
+    mask_ids = tokenizer.encode(mask_cfg.mask_text, add_special_tokens=False)
 
     # load model
     bnb = BitsAndBytesConfig(
@@ -44,7 +44,6 @@ def run_sft(config_path: str) -> None:
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForCausalLM.from_pretrained(**cfg.model.to_dict(), quantization_config=bnb)
-    model.resize_token_embeddings(len(tokenizer))
 
     # generate train and eval datasets
     train_dataset = generate_dataset(
@@ -67,10 +66,11 @@ def run_sft(config_path: str) -> None:
     lora_config = LoraConfig(**lora_cfg.to_dict(), task_type="CAUSAL_LM")
     sft_config = SFTConfig(**cfg.sft_kwargs(run_name))
     collator = CubeMaskingCollator(
-        mask_token_id=mask_id,
+        mask_ids=mask_ids,
         pad_token_id=tokenizer.pad_token_id,
         seed=seed,
-        **mask_cfg.to_dict(),
+        cell_mask_prob=mask_cfg.cell_mask_prob,
+        face_mask_prob=mask_cfg.face_mask_prob,
     )
     trainer = SFTTrainer(
         model=model,
@@ -82,7 +82,7 @@ def run_sft(config_path: str) -> None:
     )
     callback = MaskedEvalCallback(
         eval_dataset,
-        mask_token_id=mask_id,
+        mask_ids=mask_ids,
         pad_token_id=tokenizer.pad_token_id or 0,
         cell_mask_prob=mask_cfg.cell_mask_prob,
         face_mask_prob=mask_cfg.face_mask_prob,

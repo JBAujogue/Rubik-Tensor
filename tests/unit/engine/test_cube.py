@@ -145,7 +145,7 @@ class TestCube:
 class TestToGrids:
     @pytest.mark.parametrize("cube_size", [2, 3, 4])
     def test_solved_cube_grids_are_label_keyed(self, cube_size: int):
-        grids = Cube(cube_size=cube_size, batch_size=1).to_grids(0)
+        grids = Cube(cube_size=cube_size, batch_size=1).to_grids()[0]
         assert len(grids) == 6
         for (color, axis, v), grid in grids.items():
             assert axis in "XYZ" and v in (0, cube_size - 1)

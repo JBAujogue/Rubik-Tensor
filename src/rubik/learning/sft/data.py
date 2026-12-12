@@ -6,10 +6,13 @@ from datasets import Dataset
 from rubik.engine import Cube
 
 TASK_PREFIX = "Task: recover the masked stickers of the rubik cube NxNxN of a 3d space (X, Y, Z).\n"
+MASK_TEXT = "[MASK]"
 
 
-def masked_grids_to_text(grids: dict[tuple[str, str, int], list[list[str]]], masked: set[int]) -> str:
-    """Render grids to prompt text, replacing masked sticker letters by [MASK]."""
+def masked_grids_to_text(
+    grids: dict[tuple[str, str, int], list[list[str]]], masked: set[int], mask_text: str = MASK_TEXT
+) -> str:
+    """Render grids to prompt text, replacing masked sticker letters by mask_text."""
     masked_grids = {}
     k = 0
     for key, grid in grids.items():
@@ -17,7 +20,7 @@ def masked_grids_to_text(grids: dict[tuple[str, str, int], list[list[str]]], mas
         for row in grid:
             new_row = []
             for ch in row:
-                new_row.append("[MASK]" if k in masked else ch)
+                new_row.append(mask_text if k in masked else ch)
                 k += 1
             rows.append(new_row)
         masked_grids[key] = rows

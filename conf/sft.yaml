@@ -9,6 +9,7 @@ data:
   outer_only: false
 
 masking:
+  mask_text: "[MASK]"
   cell_mask_prob: 0.15
   face_mask_prob: 0.05
 
@@ -50,6 +51,7 @@ tracking:
   root: ./trackio
 
 eval:
+  mask_text: "[MASK]"
   n: 20
   batch_size: 8
   eval_steps: 10
